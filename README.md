@@ -1,13 +1,13 @@
 # iSupply Mail
 
-A zero-configuration email app for iSupply staff (`@isupply.com`) on **Web, Windows, macOS, Linux,
-Android and iOS**. Staff sign in with their work address and password, and everything else is set up
+A zero-configuration email app for iSupply staff (`@isupply.com.eg`) on **Windows, macOS, Linux,
+Android and iOS** (web later). Staff sign in with their work address and password, and everything else is set up
 for them.
 
-> **Status: foundation.** The repository is fully set up for agent-driven development (skills,
-> subagents, guardrail hooks, an email conformance corpus, a local mail server, CI). The technology
-> stack is the next decision, recorded in [ADR-0002](docs/decisions/0002-technology-stack.md).
-> Application code starts after it's accepted.
+> **Status: foundation.** The repository is set up for agent-driven development (skills, subagents,
+> guardrail hooks, an email conformance corpus, a local mail server, CI). The stack is decided
+> (Rust engine, Tauri 2, React; [ADR-0002](docs/decisions/0002-technology-stack.md)). The roadmap is
+> [docs/wayfinder/v1/map.md](docs/wayfinder/v1/map.md), and application code arrives with its first ticket.
 
 ## Quick start
 
@@ -19,7 +19,7 @@ scripts/dev-mail up && scripts/dev-mail seed   # local IMAP/SMTP server with tes
 claude                 # start Claude Code; CLAUDE.md, skills and hooks load automatically
 ```
 
-Then try `/spec "unified inbox for shared mailboxes"`, `/implement 12` or `/review-pr`. The full
+Then try `/spec "unified inbox for shared mailboxes"` or `/tdd`. The full
 workflow is in [docs/agentic/README.md](docs/agentic/README.md).
 
 ## What's here

@@ -53,5 +53,5 @@ specs and ADRs reference them. Priority: **M** = MVP, **N** = next, **L** = late
   ([architecture](../architecture/overview.md)).
 - Mobile OSes do not keep IMAP connections alive in the background, so **push notifications require a
   server component** that watches mailboxes or receives server events.
-- The mail server and protocols available for `@isupply.com` are not yet confirmed
+- The mail server and protocols available for `@isupply.com.eg` are not yet confirmed
   ([open questions](open-questions.md)). They decide much of the architecture.

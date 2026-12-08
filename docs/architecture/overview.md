@@ -1,12 +1,12 @@
 # Architecture overview (stack-independent)
 
-Status: **logical architecture only**. Concrete technologies arrive with
-[ADR-0002](../decisions/0002-technology-stack.md), after which `/bootstrap-stack` fills in the
-"Physical layout" section.
+Status: the logical architecture below holds for every stack. The concrete technologies are in
+[ADR-0002](../decisions/0002-technology-stack.md) and the physical layout is at the end of this page.
+Where the engine runs is decided in [ADR-0004](../decisions/0004-on-device-mail-engine.md).
 
 ## Constraints that shape everything
 
-1. **Six targets, one product**: web, Windows, macOS, Linux, Android, iOS.
+1. **Five targets first, one product**: Windows, macOS, Linux, Android, iOS. The web comes later.
 2. **No sockets in browsers**: the web client needs a server-side **gateway** to reach IMAP/SMTP (or a
    JMAP server).
 3. **No background sockets on mobile**: new-mail push needs a server component (**push relay**) that
@@ -45,7 +45,7 @@ flowchart LR
 | **App core** | Accounts, provisioning client, sync engine, outbox, MIME parse/compose, threading, search, sanitizer integration | Platform-neutral; the most heavily tested; passes the fixture conformance suite |
 | **Local store** | Message metadata cache, bodies on demand, search index, outbox, drafts | Keyed by (account, mailbox, UIDVALIDITY, UID); migrations versioned; encrypted where the platform allows |
 | **Platform adapters** | Secure storage, notifications, sandboxed HTML view, file save/share, background scheduling, `mailto:` | One interface, one implementation per platform; contract tests |
-| **Provisioning service** | Serves the signed `@isupply.com` profile: hosts, ports, auth method, signature templates, feature flags | Static and versioned; can start as a signed JSON file on HTTPS |
+| **Provisioning service** | Serves the signed `@isupply.com.eg` profile: hosts, ports, auth method, signature templates, feature flags | Static and versioned; can start as a signed JSON file on HTTPS |
 | **Web gateway** | Lets browsers use mail: holds IMAP/SMTP sessions server-side, or exposes JMAP | Crown jewels: credentials encrypted, strict session auth, rate limits, no content logging |
 | **Push relay** | Watches the Inbox per device subscription and sends a content-free push ("new mail") | Holds tokens or credentials, so least privilege; payloads carry no message content |
 
@@ -61,12 +61,21 @@ flowchart LR
 
 ## Open architecture decisions (become ADRs)
 
-1. Sync placement: on-device everywhere plus a gateway for web, vs server-side sync (JMAP-style) for all.
-2. Push strategy: relay with IDLE watchers vs server plugin vs polling fallback.
-3. Local storage and search engine; encryption at rest per platform.
-4. Sanitizer library and rendering surface per platform.
-5. Provisioning delivery and signing; admin features (revoke, wipe).
+1. ~~Sync placement.~~ Decided: on-device everywhere, plus a Rust server hosting the same engine for the web later ([ADR-0004](../decisions/0004-on-device-mail-engine.md)).
+2. Push strategy: relay with IDLE watchers vs server plugin vs polling fallback. Still open (roadmap: owner push design ticket).
+3. ~~Local storage and search engine.~~ Decided in [ADR-0006](../decisions/0006-mail-and-storage-libraries.md); encryption at rest per platform is part of the local-store ticket.
+4. ~~Sanitizer library and rendering surface.~~ Decided in [ADR-0006](../decisions/0006-mail-and-storage-libraries.md) (sanitising in the engine) and [ADR-0002](../decisions/0002-technology-stack.md) (the OS webview).
+5. Provisioning delivery and signing; admin features (revoke, wipe). Still open until IT answers ([it-questions.md](../product/it-questions.md)).
 
 ## Physical layout
 
-_Filled in by `/bootstrap-stack` (apps/, packages/, services/ and how they map to the components above)._
+From [ADR-0002](../decisions/0002-technology-stack.md). The app code arrives with roadmap ticket 01.
+
+| Path | What | Tech |
+|---|---|---|
+| `crates/mail-core` | The mail engine: IMAP sync, MIME, sanitising, SQLite store, search, outbox, filters, junk. The "App core" and "Local store" above | Rust 2024 edition, Tokio, no UI or Tauri types in its public API |
+| `apps/desktop/src-tauri` | The app shell: commands and events into `mail-core`, OS integration. The "Platform adapters" above | Tauri 2.13+ |
+| `apps/desktop` (UI) | Every screen. The "UI layer" above | React, TypeScript, Vite, TanStack Query, i18n (English and Arabic, RTL) |
+
+The web gateway and push relay boxes in the diagram are not built for v1. A web server hosting
+`mail-core` is the planned web gateway.

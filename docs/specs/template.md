@@ -62,4 +62,4 @@ Feature flag? Pilot group? Migration?
 
 ## Implementation
 
-(Issue links, added by `/breakdown`.)
+(Ticket links in `docs/wayfinder/`, added when the spec becomes tickets.)

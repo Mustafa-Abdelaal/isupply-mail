@@ -21,6 +21,11 @@ class AnonymizeTest(unittest.TestCase):
             self.assertNotIn(needle, out)
         self.assertIn(b"@isupply.test", out)  # internal domain maps to the internal test domain
 
+    def test_both_company_domains_are_internal(self) -> None:
+        an = anonymize_eml.Anonymizer()
+        for addr in ("a.b@isupply.com", "a.b@isupply.com.eg", "a.b@mail.isupply.com.eg"):
+            self.assertTrue(an.address(addr).endswith("@isupply.test"), addr)
+
     def test_structure_preserved(self) -> None:
         for name in ("007-outlook-nested-structure.eml", "005-inline-image-cid.eml", "013-calendar-invite.eml"):
             with self.subTest(fixture=name):
@@ -77,7 +82,7 @@ class DiscoverParsingTest(unittest.TestCase):
     def test_provider_fingerprints(self) -> None:
         self.assertEqual(discover.provider_for_mx(["isupply-com.mail.protection.outlook.com"])[0], "microsoft-365")
         self.assertEqual(discover.provider_for_mx(["aspmx.l.google.com"])[0], "google-workspace")
-        self.assertIsNone(discover.provider_for_mx(["mail.isupply.com"]))
+        self.assertIsNone(discover.provider_for_mx(["mail.isupply.com.eg"]))
 
 
 class InspectCliTest(unittest.TestCase):

@@ -16,7 +16,7 @@ The chosen design and why. Rejected alternatives in one line each.
 
 - [ ] 1. … (test first: …)
 - [ ] 2. …
-- [ ] 3. Verify: `scripts/check` (+ `--full`), `/verify-ui`, `/review-pr`
+- [ ] 3. Verify: `scripts/check` (+ `--full`), `/verify-ui`
 
 ## Test plan
 
