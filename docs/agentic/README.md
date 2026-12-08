@@ -20,40 +20,35 @@ automatically, which skills to use when, and how the setup improves over time.
 ## The golden path
 
 ```text
-idea ──/spec──▶ spec (AC-1..n) ──/adr──▶ decision ──/breakdown──▶ issues (agent:ready)
-   ──/implement N──▶ branch + plan + tests + code ──/review-pr──▶ verified findings
-   ──/open-pr──▶ PR ──/address-review · /fix-ci──▶ green, approved ──human merge──▶ /cut-release
+Unattended:   roadmap ticket ──workboy run──▶ write failing tests ─▶ implement ─▶ checks ─▶ review ─▶ land on main
+Interactive:  idea ──/spec──▶ spec (AC-1..n) ──/adr──▶ decision ──▶ tickets ──/tdd · /fix-bug · /refactor · /commit──▶ main
 ```
 
-Each step leaves an artifact (spec, ADR, issue, plan, PR), so any session can pick up where another
-left off. `/handoff` records progress in the plan, and the SessionStart hook surfaces it on the branch.
+Everything lands on `main`, one squashed commit per ticket ([ADR-0005](../decisions/0005-main-only-ticket-workflow.md)).
+The roadmap is a wayfinder map in [docs/wayfinder/v1/map.md](../wayfinder/v1/map.md). Each ticket's
+acceptance criteria (`T<nn>-AC<n>`) are the source for the tests, which are written before the code.
+Workers decide routine questions and record them in the commit's `Decisions:` line; they park only on
+the Escalate list in `AGENTS.md`. `/handoff` records progress in the ticket or plan.
 
 ## Skill catalog
 
 | Skill | When to use it | Output |
 |---|---|---|
-| `/spec [idea\|#]` | A new feature or a significant change | `docs/specs/NNNN-*.md` |
+| `/wayfinder` | A large effort needs a map of tickets | `docs/wayfinder/<map>/` |
+| `/spec [idea]` | A new feature or a significant change | `docs/specs/NNNN-*.md` |
 | `/adr [title]` | A costly-to-reverse or cross-cutting choice | `docs/decisions/NNNN-*.md` |
-| `/breakdown [spec]` | A spec is approved | GitHub issues + epic |
 | `/threat-model [feature]` | The feature touches content, credentials, storage, network | threat-model section + SEC criteria |
-| `/implement [#]` | Building an issue | branch, plan, tests, commits |
 | `/tdd [behavior]` | Logic-heavy work | tests + code, red-green-refactor |
-| `/fix-bug [#]` | Any defect | regression test + fix + root-cause note |
+| `/fix-bug [ticket]` | Any defect | regression test + fix + root-cause note |
 | `/refactor [goal]` | A structural change without behavior change | small green commits |
-| `/bootstrap-stack` | Once, after ADR-0002 is Accepted | wired scripts, CI, scaffold |
 | `email-protocols` | Auto-loads for protocol, sync, MIME or rendering work | routes to `docs/domain/` |
 | `/email-fixture [case]` | A specific email shape matters | fixture + manifest expectations |
 | `/dev-mail [cmd]` | Anything needing a mail server | running, seeded GreenMail |
 | `/discover-mail-server [domain]` | Provisioning or connection issues | `docs/domain/server-profiles/<domain>.md` |
-| `/review-pr [#] [--post]` | Before a PR, or reviewing one | verified, ranked findings |
-| `/verify-ui [flow]` | Any UI change | screenshots in LTR/RTL, light/dark, phone/desktop |
-| `/commit` | Committing | Conventional Commits |
-| `/open-pr [#]` | Ready for review | PR following the template |
-| `/address-review [#]` | Review comments exist | fixes + threaded replies |
-| `/fix-ci [#]` | Checks are red | root-cause fix + green run |
-| `/cut-release [ver]` | Releasing | changelog, tag, checklist |
-| `/triage [#\|--all]` | New issues | labels, info requests, agent:ready |
-| `/handoff` | Pausing work, or context is large | updated plan + pushed WIP + resume prompt |
+| `/verify-ui [flow]` | Any UI change | screenshots of the desktop window and the browser UI, LTR/RTL, light/dark |
+| `/commit` | Committing | Conventional Commit with `Verification:`, `Decisions:`, `Docs:` |
+| `/cut-release [ver]` | Releasing | changelog, tag from `main`, checklist |
+| `/handoff` | Pausing work, or context is large | progress note + resume prompt |
 | `/sync-docs` | After structural changes, before releases | docs that match reality |
 | `/codify-lesson [what]` | A correction or an escaped bug | a test, hook, rule or doc that prevents a repeat |
 | `/new-skill [name]` | A procedure keeps repeating | new validated skill |
@@ -61,46 +56,33 @@ left off. `/handoff` records progress in the plan, and the SessionStart hook sur
 ## Subagents
 
 `code-reviewer`, `security-reviewer`, `email-protocol-expert`, `platform-reviewer`, `ux-a11y-reviewer`
-and `test-engineer` (which can edit tests), plus `tech-researcher` (cited research). Reviewers are
+and `test-engineer` (which can edit tests), plus `tech-researcher` (cited research) and `product-owner` (checks specs, tickets and UI against the vision and the owner's preferences). Reviewers are
 read-only and return findings in a fixed format (severity, file:line, evidence, fix, confidence), and
-the main session verifies each finding before acting on it. `/review-pr` picks reviewers from the
-changed paths.
+the main session verifies each finding before acting on it.  Launch the reviewers that match the changed paths, in parallel.
 
 ## Guardrails (hooks)
 
 | Hook | Does | Bypass |
 |---|---|---|
-| SessionStart | Context snapshot (branch, plan, stack status); `scripts/setup` in cloud sessions | none needed |
+| SessionStart | Context snapshot (plan, stack status); `scripts/setup` in cloud sessions | none needed |
 | PreToolUse: Bash | Denies force-push, pushes to main, `--no-verify`, catastrophic `rm`, `curl\|sh`, secret printing; asks before work-destroying git and remote deletes | a human runs the command themselves |
 | PreToolUse: edits | Denies lockfiles and generated code; asks before editing guardrails, CI, accepted ADRs, existing fixtures | human confirmation |
 | PostToolUse | Formats the edited file (stack formatter, when installed) | none |
 | Stop | Runs `scripts/check --fast --changed`; blocks once on failure | `ISUPPLY_SKIP_STOP_CHECK=1` |
-| git pre-commit / commit-msg | Secret scan, no real `.eml` outside fixtures, file-size limit, Conventional Commits | none (`--no-verify` is blocked for agents) |
+| git pre-commit / commit-msg | Secret scan, no real `.eml` outside fixtures, file-size limit, Conventional Commits, the `Verification:`, `Decisions:` and `Docs:` lines | none (`--no-verify` is blocked for agents) |
 
 Every hook rule has a test in `scripts/tests/test_hooks.py`.
 
-## Running agents in parallel
+## Unattended runs
 
-- **Worktrees**: one issue per worktree and session (`claude --worktree`, or `git worktree add ../isupply-mail-12 -b feat/12-x`).
-  Pick issues that `/breakdown` marked as parallelizable.
-- **Cloud sessions** (claude.ai/code): the SessionStart hook runs `scripts/setup`. Commit and push
-  often, because containers are ephemeral (`/handoff`).
-- **GitHub CLI in cloud sessions**: GraphQL is blocked, so use the REST forms in [github-cli.md](github-cli.md).
-- **GitHub**: `@claude` in issues and PRs (`.github/workflows/claude.yml`), automatic PR review
-  (`claude-review.yml`), automatic triage (`claude-triage.yml`).
+`workboy` builds one ticket at a time in a temporary worktree and lands it on `main`. While it runs,
+`WORKBOY_RUN` is set, and any guard prompt that would ask a human becomes a denial, so a worker never
+hangs on a question nobody will answer. The worker takes the safe alternative or parks the ticket.
 
-## Enabling the GitHub workflows
+## GitHub
 
-1. Install the Claude GitHub App on the repo (`/install-github-app` in Claude Code, or
-   https://github.com/apps/claude). If it offers to add workflow files, skip that step, because
-   ours are already committed.
-2. Add the secret `ANTHROPIC_API_KEY` (Console API key) **or** `CLAUDE_CODE_OAUTH_TOKEN` (from
-   `claude setup-token`, uses your subscription).
-3. Add the repository variables (Settings → Secrets and variables → Actions → Variables):
-   `CLAUDE_ENABLED=true` (@claude mentions), and optionally `CLAUDE_AUTO_REVIEW=true` and
-   `CLAUDE_AUTO_TRIAGE=true`.
-4. Recommended: protect `main` (require PRs, the `check` status, linear history), and enable
-   Dependabot alerts and secret scanning.
+CI runs after landing on `main` and calls the same `scripts/check`. The Claude workflows in
+`.github/workflows/` stay dormant until configured; there are no pull requests to review.
 
 ## How the system improves
 
@@ -109,5 +91,5 @@ Every hook rule has a test in `scripts/tests/test_hooks.py`.
   keeps the agent config valid.
 - New repeated procedures become skills (`/new-skill`). Recurring review findings become rules or lint
   checks.
-- The stack-specific skills (`scaffold-module`, `upgrade-deps`, platform build and signing) are created
-  by `/bootstrap-stack` once the stack is known.
+- Stack-specific skills (a new module, dependency upgrades, platform build and signing) are added with
+  `/new-skill` when a ticket shows the need.

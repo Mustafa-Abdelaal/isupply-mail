@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linters: repo-level checks always run; application linters are wired by /bootstrap-stack.
+# Linters: repo-level checks always run; application linters are wired by the workspace bootstrap ticket.
 #
 # Usage: scripts/lint [--fast] [--changed]
 #   agent-config  .claude/ skills, agents, rules, hooks, settings + docs links + ADRs (validate_config.py)
@@ -88,7 +88,7 @@ lint_app() {
   # STACK: run the application's analyzers / linters / type checkers here, e.g.
   #   flutter analyze --fatal-infos      | pnpm -r lint && pnpm -r typecheck
   #   cargo clippy --all-targets -- -D warnings | vendor/bin/phpstan analyse
-  log_warn "ADR-0002 is Accepted but app lint is not wired yet — run /bootstrap-stack."
+  log_warn "Cargo.toml exists but app lint is not wired into scripts/lint yet ($BOOTSTRAP_TICKET wires it)."
   return 1
 }
 

@@ -37,6 +37,6 @@ they become foundational (protocol, storage, rendering, state). Everyday code ch
 
 ## Special cases
 
-- **ADR-0002 (technology stack)**: once it is Accepted with concrete versions, the next step is
-  `/bootstrap-stack`.
+- **ADR-0002 (technology stack)**: is Accepted. Its workspace is built by roadmap ticket 01 in
+  `docs/wayfinder/v1/tickets/`.
 - **Security-relevant decisions** link the threat model section they change.

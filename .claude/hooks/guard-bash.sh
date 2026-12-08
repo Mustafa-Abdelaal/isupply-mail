@@ -3,8 +3,10 @@
 # bypass the quality gate, rewrite protected history, or leak secrets. Reasons are written so
 # Claude can choose a safe alternative.
 #
-# Covered: force pushes, pushes to protected branches, --no-verify, catastrophic rm,
-# curl|sh, environment/secret dumping, unrestricted nested agents; "ask" for work-destroying git.
+# Covered: every force push (including --force-with-lease), --no-verify, core.hooksPath changes,
+# catastrophic rm, curl|sh, environment/secret dumping, unrestricted nested agents; "ask" for
+# work-destroying git. Pushing main is normal: all work lands on main (ADR-0005).
+# While workboy runs (WORKBOY_RUN set), every "ask" becomes a "deny" (see pretool_decision in lib.sh).
 # Extend with care and add a case to scripts/tests/test_hooks.py for every new rule.
 
 # shellcheck source=lib.sh
@@ -12,8 +14,7 @@
 
 cmd="$(json_get .tool_input.command)"
 [ -z "$cmd" ] && exit 0
-
-PROTECTED='(main|master|production|release/[^ :]+)'
+GUARD_SUBJECT="$cmd"
 
 # 1) Drop heredoc bodies (commit messages etc. are data, not commands).
 nodoc="$(printf '%s\n' "$cmd" | awk '
@@ -34,9 +35,6 @@ segments="$(printf '%s\n' "$unquoted" | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print
 
 matches() { printf '%s' "$1" | grep -Eq -- "$2"; }
 
-current_branch() { git -C "$PROJECT_DIR" branch --show-current 2>/dev/null || true; }
-remote_main_exists() { git -C "$PROJECT_DIR" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null 2>&1; }
-
 while IFS= read -r seg; do
   seg="$(printf '%s' "$seg" | sed -e 's/^ *//' -e 's/ *$//')"
   [ -z "$seg" ] && continue
@@ -49,26 +47,10 @@ while IFS= read -r seg; do
       pretool_decision deny "Bypassing git hooks with --no-verify is not allowed. Fix the failing hook/check instead (run scripts/check)."
     fi
     if matches "$core" ' --mirror( |$)'; then
-      pretool_decision deny "git push --mirror can overwrite every remote ref. Push a single feature branch instead."
+      pretool_decision deny "git push --mirror can overwrite every remote ref. Push main normally instead: git push origin main."
     fi
-    if matches "$core" ' (--force|-f)( |$)| -[a-zA-Z]*f[a-zA-Z]*( |$)| \+[^ ]+'; then
-      pretool_decision deny "Plain force-push is blocked. If you rebased your OWN feature branch, use 'git push --force-with-lease origin <branch>'. Never rewrite main/master/release history."
-    fi
-    if matches "$core" "( |:)(refs/heads/)?${PROTECTED}( |$)"; then
-      if remote_main_exists; then
-        pretool_decision deny "Direct pushes to protected branches (main/master/production/release/*) are blocked. Push a feature branch and open a PR (/open-pr)."
-      fi
-    fi
-    if matches "$core" ' --force-with-lease| --force-if-includes'; then
-      if matches "$(current_branch)" "^${PROTECTED}$"; then
-        pretool_decision deny "Force-pushing a protected branch is never allowed."
-      fi
-    fi
-    # bare push / push HEAD while on a protected branch
-    if matches "$core" '^git( +-[Cc] +[^ ]+)* +push( +-[a-zA-Z-]+)*( +[^ -][^ ]*)?( +HEAD)?$'; then
-      if matches "$(current_branch)" "^${PROTECTED}$" && remote_main_exists; then
-        pretool_decision deny "You are on a protected branch ($(current_branch)). Create a feature branch (git switch -c type/<issue>-<slug>) and push that instead."
-      fi
+    if matches "$core" ' (--force|-f)( |$)| --force-with-lease| --force-if-includes| -[a-zA-Z]*f[a-zA-Z]*( |$)| \+[^ ]+'; then
+      pretool_decision deny "Force-pushing (including --force-with-lease and +refspec) rewrites shared history on main and is never allowed. If the push is rejected, fetch and rebase onto origin/main, then push normally. If history really must be rewritten, stop and report it to the owner."
     fi
     if matches "$core" ' --delete( |$)| -d( |$)| :[^ ]+$'; then
       pretool_decision ask "This deletes a remote branch or tag. Confirm it is yours and no longer needed."
@@ -79,6 +61,21 @@ while IFS= read -r seg; do
   if matches "$core" '^git( +-[Cc] +[^ ]+)* +commit( |$)' &&
     matches "$core" ' --no-verify( |$)| -[a-zA-Z]*n[a-zA-Z]*( |$)'; then
     pretool_decision deny "Bypassing git hooks (--no-verify / -n) is not allowed. Fix what the pre-commit hook reports."
+  fi
+
+  # --- core.hooksPath: the git hooks are the commit gate ------------------------------------
+  if matches "$core" '^git .*-c *core\.hooksPath' ||
+    matches "$core" '^git( +-[Cc] +[^ ]+)* +config .*--unset(-all)? +core\.hooksPath'; then
+    pretool_decision deny "Overriding or unsetting core.hooksPath disables the git hooks (secret scan, commit report check). It must stay .githooks."
+  fi
+  if matches "$core" '^git( +-[Cc] +[^ ]+)* +config( +-[^ ]+)* +core\.hooksPath +[^ ]'; then
+    hp="$(printf '%s' "$core" | sed -E 's/.* core\.hooksPath +([^ ]+).*/\1/')"
+    hp="${hp#./}"
+    hp="${hp%/}"
+    case "$hp" in
+      .githooks | [0-9]*'>'* | '>'*) ;;
+      *) pretool_decision deny "core.hooksPath must stay .githooks: pointing it elsewhere disables the git hooks (secret scan, commit report check)." ;;
+    esac
   fi
 
   # --- work-destroying git: human confirms ----------------------------------------

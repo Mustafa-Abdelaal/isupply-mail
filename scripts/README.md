@@ -2,7 +2,7 @@
 
 Agents, git hooks, Claude Code hooks, skills, CI and humans all call these scripts and nothing else.
 That keeps behavior identical everywhere, and lets the technology stack be wired in later without
-changing the workflow (`STACK:` comments mark the placeholders that `/bootstrap-stack` replaces).
+changing the workflow (`STACK:` comments mark the placeholders that the roadmap ticket "Bootstrap the Rust, Tauri and React workspace" replaces).
 
 | Script | Purpose | Flags |
 |---|---|---|

@@ -18,7 +18,7 @@ case "$target" in -h | --help | "") usage; [ -n "$target" ] && exit 0; exit 2 ;;
 cd "$REPO_ROOT"
 
 if ! stack_ready; then
-  die "No application exists yet: the technology stack is $(stack_status) (docs/decisions/0002-technology-stack.md). Use scripts/dev-mail meanwhile."
+  die "No application exists yet (no Cargo.toml at the repo root; $BOOTSTRAP_TICKET creates it). Use scripts/dev-mail meanwhile."
 fi
 
 case "$target" in
@@ -29,7 +29,7 @@ case "$target" in
     #   android) flutter run -d android                      | pnpm --filter mobile android
     #   ios)     flutter run -d ios                          | pnpm --filter mobile ios
     #   server)  php artisan serve                           | pnpm --filter server dev
-    die "scripts/dev $target is not wired yet — run /bootstrap-stack."
+    die "scripts/dev $target is not wired yet ($BOOTSTRAP_TICKET wires it)."
     ;;
   *) die "unknown target: $target (web|desktop|android|ios|server)" ;;
 esac

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse(Edit|Write): format the file Claude just wrote, using the project's formatter for
 # that language when it is installed. Silent no-op otherwise. Never fails the tool call.
-# STACK: /bootstrap-stack adjusts this mapping to the chosen stack's formatters.
+# STACK: the workspace bootstrap ticket adjusts this mapping to the chosen stack's formatters.
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"

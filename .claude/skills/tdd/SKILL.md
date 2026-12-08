@@ -25,7 +25,7 @@ Target behavior: `$ARGUMENTS`
 ## Rules
 
 - Never write production code without a failing test that demands it. Exception: pure wiring the
-  stack's tooling can't test, which you must call out in the PR.
+  stack's tooling can't test, which you must call out in the commit's `Decisions:` line.
 - Assert outcomes (returned values, emitted state, server-visible effects), not private calls.
 - For parsing and rendering, assert against `manifest.json` expectations via the shared conformance
   checker instead of re-stating expected values in code.

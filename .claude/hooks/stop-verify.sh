@@ -6,10 +6,12 @@
 # - Skipped when nothing changed, when the same tree already passed, or on the second
 #   consecutive stop (stop_hook_active) to avoid loops.
 # - Opt out for a session: ISUPPLY_SKIP_STOP_CHECK=1
+# - Skipped in unattended workboy runs (WORKBOY_RUN set): workboy runs its own checks stage.
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
+[ -n "${WORKBOY_RUN:-}" ] && exit 0
 [ "${ISUPPLY_SKIP_STOP_CHECK:-0}" = "1" ] && exit 0
 [ "$(json_get .stop_hook_active)" = "true" ] && exit 0
 cd "$PROJECT_DIR" 2>/dev/null || exit 0

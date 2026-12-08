@@ -25,7 +25,7 @@ Request: `$ARGUMENTS`. Existing skills: !`ls .claude/skills 2>/dev/null | tr '\n
   most important line.
 - **Frontmatter options**:
   - `argument-hint`
-  - `disable-model-invocation: true` for side-effectful or one-off skills (releases, bootstrap)
+  - `disable-model-invocation: true` for side-effectful or one-off skills (releases, one-off migrations)
   - `allowed-tools: Bash(cmd:*), ...` only for safe, read-only commands the skill always runs
   - `context: fork` plus `agent:` for self-contained research that doesn't need the conversation
 - **Body**: put the most important steps first (after compaction only the start of a skill may

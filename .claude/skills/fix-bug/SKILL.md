@@ -1,14 +1,12 @@
 ---
 name: fix-bug
 description: Fix a bug the disciplined way — reproduce it first (anonymized .eml fixture, dev-mail scenario or failing test), find the root cause rather than the symptom, add a regression test that fails before the fix, fix, and check for the same bug elsewhere. Use for bug reports, crashes, wrong rendering, sync or sending problems.
-argument-hint: "[issue number | bug description]"
+argument-hint: "[ticket | bug description]"
 ---
 
 # Fix a bug (reproduce → root cause → regression test → fix)
 
-> **Cloud sessions:** GitHub GraphQL is blocked there, so the `gh issue`/`gh pr`/`gh label list` commands below need their REST forms. See [github-cli.md](../../../docs/agentic/github-cli.md).
-
-Input: `$ARGUMENTS`. If it's an issue number, run `gh issue view <n> --comments`.
+Input: `$ARGUMENTS`. If it names a ticket or a feedback row, read it.
 
 ## 1. Reproduce before touching code
 
@@ -16,7 +14,7 @@ Pick the reproduction path that matches the symptom:
 
 | Symptom | Reproduction |
 |---|---|
-| Email renders or parses wrong (garbled Arabic, missing attachment, broken layout) | Get the raw message: ask the user to export the `.eml` (*never* paste real mail into issues). Run `scripts/email/anonymize_eml.py`, then `inspect_eml.py --body`, then make a fixture with `/email-fixture` |
+| Email renders or parses wrong (garbled Arabic, missing attachment, broken layout) | Get the raw message: ask the user to export the `.eml` (*never* paste real mail into tickets, notes or commits). Run `scripts/email/anonymize_eml.py`, then `inspect_eml.py --body`, then make a fixture with `/email-fixture` |
 | Sync, flag, folder or new-mail problems | Script the server state with `scripts/dev-mail` (seed, `send`, IMAP APPEND/STORE/EXPUNGE, or delete and recreate a folder for a UIDVALIDITY reset) |
 | Sending problems | Send against the dev server's SMTP. For provider-specific errors, `probe_server.py` the real server (needs user consent and credentials via env var) |
 | Crash / logic error | Write a minimal unit test from the stack trace |
@@ -34,12 +32,12 @@ can't reproduce, gather more info (app version, platform, server, exact steps) i
 
 - Make the smallest change that fixes the root cause. Don't refactor or add features in the same commit.
 - The regression test now passes, and `scripts/check` is green (add `--full` for sync or protocol code).
-- Name the test after the behavior and mark it `regression: #<issue>`.
+- Name the test after the behavior and mark it `regression:` with a short bug name.
 
 ## 4. Verify the user's scenario
 
 Re-run the original reproduction, plus `/verify-ui` for visible bugs. Confirm the sibling cases from
-step 2 are fixed or filed as issues.
+step 2 are fixed or noted in `docs/product/open-questions.md`.
 
 ## 5. Prevent recurrence
 
@@ -49,5 +47,5 @@ caught mechanically.
 
 ## 6. Ship
 
-Commit with `fix(<scope>): <what was wrong>` and `Fixes #<issue>`, then `/open-pr`. In the PR body,
-describe the root cause, the fix, and the red-then-green evidence.
+Commit with `fix(<scope>): <what was wrong>` on `main` (`/commit`). In the commit body,
+put the root cause in `Decisions:` and the red-then-green evidence in `Verification:`.

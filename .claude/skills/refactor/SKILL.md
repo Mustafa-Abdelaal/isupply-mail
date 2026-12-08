@@ -10,7 +10,7 @@ Goal: `$ARGUMENTS`
 
 1. **Define done.** State the structural goal (for example "IMAP parsing is isolated from transport")
    and confirm that observable behavior must not change. If behavior *should* change, this is a
-   feature or fix, so use `/implement` or `/fix-bug` instead.
+   feature or fix, so use `/tdd` or `/fix-bug` instead.
 2. **Pin the behavior.** Check coverage of the code you'll touch. Add characterization tests for
    uncovered paths, including the fixture conformance suite for parsing and rendering code. All of
    them must pass before you start.

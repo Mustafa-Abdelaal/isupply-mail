@@ -1,19 +1,17 @@
 ---
 name: spec
-description: Turn a feature idea, staff request or GitHub issue into a written spec in docs/specs/ — user stories, numbered testable acceptance criteria, platform matrix, email edge cases, security/privacy, a11y/i18n and a test plan. Use before building anything non-trivial.
-argument-hint: "[idea | issue number]"
+description: Turn a feature idea or staff request into a written spec in docs/specs/ — user stories, numbered testable acceptance criteria, platform matrix, email edge cases, security/privacy, a11y/i18n and a test plan. Specs feed roadmap tickets. Use before building anything non-trivial.
+argument-hint: "[idea | ticket]"
 ---
 
 # Write a feature spec
 
-> **Cloud sessions:** GitHub GraphQL is blocked there, so the `gh issue`/`gh pr`/`gh label list` commands below need their REST forms. See [github-cli.md](../../../docs/agentic/github-cli.md).
-
-Input: `$ARGUMENTS` (an idea, a staff complaint, or a GitHub issue number).
-A spec states **what** and **why**. **How** goes in a plan (`/implement`), and decisions go in ADRs (`/adr`).
+Input: `$ARGUMENTS` (an idea, a staff complaint, or a ticket name).
+A spec states **what** and **why**. **How** goes in a plan or the ticket, and decisions go in ADRs (`/adr`).
 
 ## 1. Gather context before writing anything
 
-- For an issue number, run `gh issue view <n> --comments`.
+- For a ticket, read its file in `docs/wayfinder/v1/tickets/`.
 - Read [vision](../../../docs/product/vision.md), [requirements](../../../docs/product/requirements.md)
   and [open questions](../../../docs/product/open-questions.md), and note which requirement IDs (R-xx)
   this touches.
@@ -50,4 +48,4 @@ NNNN is the next free 4-digit number. Fill every section; write "None" rather th
 ## 5. Finish
 
 - Set `Status: Draft`, show the user a summary, and on approval set `Status: Approved`.
-- Next steps: `/adr` if the spec forces an architectural decision, then `/breakdown docs/specs/NNNN-slug.md`.
+- Next steps: `/adr` if the spec forces an architectural decision, then turn the spec into roadmap tickets in `docs/wayfinder/` (see `/wayfinder`). Each acceptance criterion gets an ID of the form `T<nn>-AC<n>` when it becomes a ticket (ticket 12, criterion 3 is `T12-AC3`). Tests name that ID, and `scripts/agent/trace_acs.py` fails when a closed ticket has a criterion with no test. Run the `product-owner` agent on the spec before approving.

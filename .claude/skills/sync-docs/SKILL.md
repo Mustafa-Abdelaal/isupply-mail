@@ -19,16 +19,16 @@ description: Find and fix drift between documentation and reality — commands o
 ## 2. Semantic checks (read and compare)
 
 - **Architecture**: do the components and data flows in `docs/architecture/overview.md` match the code
-  (after bootstrap)? Use the `Explore` subagent to map the actual modules.
+  ? Use the `Explore` subagent to map the actual modules.
 - **Testing**: does `docs/testing/strategy.md` describe the real tiers, tools and commands?
-- **Specs and plans**: specs marked Approved but fully shipped become `Implemented`. Plans for merged
-  branches become `Done`. Check with `gh pr list --state merged --search "<issue>"`.
-- **ADRs**: is any accepted decision contradicted by the code? Either the code is wrong (file an
-  issue) or the decision changed (write a superseding ADR). Never silently edit an accepted ADR.
+- **Specs and plans**: specs marked Approved but fully shipped become `Implemented`. Plans for finished
+  work become `Done`, and closed tickets in `docs/wayfinder/` have a `## Resolution` and a line in the map's "Decisions so far".
+- **ADRs**: is any accepted decision contradicted by the code? Either the code is wrong (note it in
+  the ticket or `docs/product/open-questions.md`) or the decision changed (write a superseding ADR). Never silently edit an accepted ADR.
 - **Open questions**: move answered items into the requirements or an ADR.
 - **CHANGELOG**: does "Unreleased" cover the merged user-visible changes?
 
 ## 3. Fix and report
 
 Make the doc fixes in one `docs: sync …` commit, or several if they're unrelated. List anything that
-needs a human decision (contradictions between code and ADRs) as issues, not edits.
+needs a human decision (contradictions between code and ADRs) as notes in `open-questions.md`, not edits.

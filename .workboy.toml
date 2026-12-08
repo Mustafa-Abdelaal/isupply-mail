@@ -1,0 +1,19 @@
+# workboy settings for this repo. See ~/.claude/tools/workboy/README.md.
+profile = "scripts"
+pipeline = ".workboy/pipeline.toml"
+allow = [
+  "Bash(cargo check*)", "Bash(cargo build*)", "Bash(cargo add*)", "Bash(cargo tree*)",
+  "Bash(pnpm add*)", "Bash(pnpm install*)", "Bash(pnpm exec tsc*)",
+]
+commit_trailers = ["Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"]
+worker_hooks = true   # workers run with this repo's own Claude Code hooks (they see WORKBOY_RUN / WORKBOY_MAY_EDIT)
+land_push = true   # false: land on local main only, never fetch or push
+
+[tools]
+check = "scripts/check"
+test = "scripts/test"
+lint = "scripts/lint"
+fmt = "scripts/fmt"
+
+[env]
+CARGO_TARGET_DIR = "~/.cache/workboy/isupply-mail/target"

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Belt and braces for worker_hooks: fail the run if the branch touches paths the repo's hooks protect.
+
+usage: protected-paths BASE      (run in the worktree; reads WORKBOY_MAY_EDIT, colon-separated path prefixes)
+Exit 0 = clean, 1 = violations (listed on stderr; the run parks).
+Never allowed, even under WORKBOY_MAY_EDIT: .claude/hooks/, .githooks/, .claude/settings.json, accepted ADRs
+(except their Status line), existing email fixtures, removed manifest.json lines.
+Always allowed: docs/wayfinder/.
+"""
+import os
+import re
+import subprocess
+import sys
+
+STATUS = re.compile(r"^- \*\*Status:\*\* *Accepted")
+GATE_PREFIXES = (".claude/hooks/", ".githooks/")
+GATE_FILES = (".claude/settings.json",)
+
+
+def git(*args, check=True):
+    r = subprocess.run(("git", "-c", "core.quotepath=off") + args, capture_output=True, text=True)
+    if check and r.returncode:
+        sys.exit(f"protected-paths: git {' '.join(args)} failed: {r.stderr.strip()}")
+    return r
+
+
+def glob_re(glob):
+    g = glob.strip()
+    lead = g.startswith("**/")
+    if lead:
+        g = g[3:]
+    body = "".join(".*" if c == "*" else "[^/]" if c == "?" else re.escape(c) for c in g)
+    return re.compile(("^(?:.*/)?" if lead else "^") + body + "$")
+
+
+def load_rules(path=".claude/hooks/protected-paths.txt"):
+    rules = []
+    if not os.path.exists(path):
+        return rules
+    with open(path) as fh:
+        lines = fh.read().splitlines()
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|", 2)]
+        if len(parts) == 3 and parts[0] in ("deny", "ask"):
+            rules.append((parts[0], glob_re(parts[1]), parts[2]))
+    return rules
+
+
+def at_base(base, path):
+    r = git("show", f"{base}:{path}", check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+def only_status_line_changed(base, path):
+    d = git("diff", "-U0", f"{base}...HEAD", "--", path).stdout
+    changed = [l for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    return bool(changed) and all(re.match(r"^[+-]- \*\*Status:\*\*", l) for l in changed)
+
+
+def main(base):
+    may = [p for p in os.environ.get("WORKBOY_MAY_EDIT", "").split(":") if p]
+    rules = load_rules()
+    files = [f for f in git("diff", "--name-only", f"{base}...HEAD").stdout.splitlines() if f]
+    bad = []
+    for f in files:
+        if f.startswith("docs/wayfinder/"):
+            continue
+        reason = None
+        if f.startswith(GATE_PREFIXES) or f in GATE_FILES:
+            reason = "the gate itself (hooks and settings) is never editable by a run"
+        elif re.fullmatch(r"docs/decisions/[^/]+\.md", f):
+            old = at_base(base, f)
+            if old and any(STATUS.match(l) for l in old.splitlines()) and not only_status_line_changed(base, f):
+                reason = "accepted ADR (immutable: supersede it with a new ADR)"
+        elif re.fullmatch(r"fixtures/email/[^/]+\.eml", f):
+            if at_base(base, f) is not None:
+                reason = "existing byte-exact email fixture (add a new one instead)"
+        elif f == "fixtures/email/manifest.json":
+            d = git("diff", "-U0", f"{base}...HEAD", "--", f).stdout
+            if any(l.startswith("-") and not l.startswith("---") for l in d.splitlines()):
+                reason = "manifest.json entries existing at base were changed or removed"
+        if reason:
+            bad.append((f, reason))
+            continue
+        if any(f == p.rstrip("/") or f.startswith(p.rstrip("/") + "/") for p in may):
+            continue
+        for decision, rx, why in rules:
+            if rx.match(f):
+                bad.append((f, f"{decision}: {why}"))
+                break
+    if bad:
+        print("FAIL protected-paths: the branch touches protected paths:", file=sys.stderr)
+        for f, why in bad:
+            print(f"  {f}  ({why})", file=sys.stderr)
+        return 1
+    print(f"protected-paths: {len(files)} changed file(s), none protected")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    sys.exit(main(sys.argv[1]))

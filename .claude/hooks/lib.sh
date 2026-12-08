@@ -60,10 +60,22 @@ json_str() {
   fi
 }
 
+# What the guard is judging (the command or the repo-relative path). Guards set it; the unattended
+# denial names it so the worker can report exactly what it was stopped on.
+GUARD_SUBJECT=""
+
 # pretool_decision deny|ask|allow "reason" — emit a PreToolUse decision and exit.
+# Unattended runs (WORKBOY_RUN non-empty, set by workboy): nobody can answer a prompt, so every
+# "ask" becomes a "deny" and the worker parks the ticket (ADR-0005). Stricter, never looser.
 pretool_decision() {
+  local d="$1" r="$2"
+  if [ "$d" = ask ] && [ -n "${WORKBOY_RUN:-}" ]; then
+    d=deny
+    r="Unattended run: park this ticket and report: ${GUARD_SUBJECT}
+Nobody can confirm this now, so it is denied. Do not work around it. Why it needs a human: $r"
+  fi
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":%s}}\n' \
-    "$1" "$(json_str "$2")"
+    "$d" "$(json_str "$r")"
   exit 0
 }
 

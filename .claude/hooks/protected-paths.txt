@@ -7,6 +7,9 @@
 # Special cases implemented in guard-paths.sh (not listed here):
 #   - Accepted ADRs (docs/decisions/NNNN-*.md with "Status: Accepted") -> ask (ADRs are immutable)
 #   - Existing email fixtures (fixtures/email/*.eml) -> ask (byte-exact conformance data)
+#   - WORKBOY_RUN set (unattended workboy run) -> every ask becomes deny
+#   - WORKBOY_MAY_EDIT (a ticket's pre-approved `may-edit` paths) -> the rules below don't apply
+#     under those paths, except for .claude/hooks/, .githooks/ and .claude/settings.json
 #
 # Every new line needs a test case in scripts/tests/test_hooks.py.
 

@@ -301,7 +301,7 @@ def check_stack_markers(report: Report) -> None:
         if f.is_file() and "STACK:" in f.read_text(encoding="utf-8", errors="replace"):
             count += 1
     if accepted and count:
-        report.warn("stack", f"ADR-0002 is Accepted but {count} script(s) still contain STACK: placeholders — run /bootstrap-stack")
+        report.warn("stack", f"ADR-0002 is Accepted but {count} script(s) still contain STACK: placeholders — the bootstrap ticket (docs/wayfinder/v1/tickets/01-bootstrap-workspace.md) wires them")
 
 
 def main(argv=None) -> int:

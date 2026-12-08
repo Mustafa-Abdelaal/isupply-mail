@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Git commit-msg hook: enforce Conventional Commits on the subject line.
-#   <type>(<scope>)!: <summary>   e.g.  feat(sync): add QRESYNC fast path
-# Types: feat fix refactor perf test docs build ci chore revert style wip
+# Git commit-msg hook (ADR-0005):
+#   1. Conventional Commits subject:  <type>(<scope>)!: <summary>   e.g.  feat(sync): add QRESYNC fast path
+#      Types: feat fix refactor perf test docs build ci chore revert style wip
+#   2. A report in the body, so unattended work on main is auditable from `git log` alone:
+#        Verification: <how you checked it>
+#        Decisions: <choices you made and why>
+#        Docs: <docs updated>
+#      Each line starts at column 0 and has content; `none` needs a reason, e.g. "Docs: none (no behavior change)".
+# Merges, git's own `Revert "…"` commits and fixup!/squash!/amend! commits are exempt.
 set -u
 msg_file="$1"
 subject="$(sed -n '/^[^#]/{p;q;}' "$msg_file")"
@@ -13,6 +19,36 @@ esac
 if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|refactor|perf|test|docs|build|ci|chore|revert|style|wip)(\([a-z0-9._/,-]+\))?!?: .{1,100}$'; then
   echo "commit-msg: the subject must follow Conventional Commits, e.g. 'feat(sync): add QRESYNC fast path'"
   echo "            got: $subject"
+  exit 1
+fi
+
+problems=""
+for key in Verification Decisions Docs; do
+  line="$(grep -E "^${key}:" "$msg_file" | head -n 1)"
+  value="$(printf '%s' "${line#*:}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+  if [ -z "$line" ]; then
+    problems="${problems}  - '${key}:' line is missing
+"
+  elif [ -z "$value" ]; then
+    problems="${problems}  - '${key}:' is empty
+"
+  elif printf '%s' "$value" | grep -Eiq '^none[[:punct:][:space:]]*$'; then
+    problems="${problems}  - '${key}: ${value}' needs a reason, e.g. '${key}: none (no behavior change)'
+"
+  fi
+done
+
+if [ -n "$problems" ]; then
+  printf 'commit-msg: the commit body needs the report lines (ADR-0005):\n%s' "$problems"
+  cat <<'EOF'
+Expected format (each line at the start of a line in the body; `none` needs a reason):
+
+  feat(sync): add QRESYNC fast path
+
+  Verification: <how you checked it, e.g. scripts/check green, 12 new tests>
+  Decisions: <choices you made and why, or "none (followed the ticket)">
+  Docs: <docs updated, or "none (no behavior a doc describes)">
+EOF
   exit 1
 fi
 exit 0

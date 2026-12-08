@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Fails when a protected test file differs from the hash recorded right after write-tests (or is gone).
+#   tests-unchanged <run dir>
+set -u
+RUN="${1:?run dir}"
+SUMS="$RUN/protected-tests.sha256"
+if [ ! -s "$SUMS" ]; then
+  echo "FAIL: $SUMS is missing: the red stage did not record any protected test." >&2
+  exit 1
+fi
+if sha256sum --check --quiet "$SUMS"; then
+  echo "tests-unchanged: PASS: $(wc -l < "$SUMS") protected test file(s) are as written."
+  exit 0
+fi
+echo "FAIL: a protected test file was changed or removed (lines above). Restore it exactly as write-tests left it." >&2
+exit 1

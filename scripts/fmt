@@ -38,7 +38,7 @@ fmt_app() {
   #   pnpm exec prettier ${CHECK:+--check} ${CHECK:---write} <paths>
   #   cargo fmt --all ${CHECK:+-- --check}  | vendor/bin/pint ${CHECK:+--test}
   : "$CHECK" "${FILES[@]+"${FILES[@]}"}"
-  log_warn "ADR-0002 is Accepted but formatting is not wired yet — run /bootstrap-stack."
+  log_warn "Cargo.toml exists but formatting is not wired into scripts/fmt yet ($BOOTSTRAP_TICKET wires it)."
   return 1
 }
 

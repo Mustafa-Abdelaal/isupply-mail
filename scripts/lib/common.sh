@@ -56,22 +56,14 @@ require_python() {
   export PY
 }
 
-# --- Technology stack status (ADR-0002) -------------------------------------
-STACK_ADR="$REPO_ROOT/docs/decisions/0002-technology-stack.md"
+# --- Application workspace (stack chosen in ADR-0002) ------------------------
+BOOTSTRAP_TICKET='the roadmap ticket "Bootstrap the Rust, Tauri and React workspace" (docs/wayfinder/v1/tickets/01-bootstrap-workspace.md)'
 
-# Prints the ADR-0002 status word, e.g. "Proposed" or "Accepted".
-stack_status() {
-  if [ -f "$STACK_ADR" ]; then
-    sed -n 's/^- \*\*Status:\*\* *\([A-Za-z]*\).*/\1/p' "$STACK_ADR" | head -n 1
-  else
-    printf 'Missing'
-  fi
-}
-
-stack_ready() { [ "$(stack_status)" = "Accepted" ]; }
+# The app is wired once the repo-root Cargo workspace exists (created by the bootstrap ticket).
+stack_ready() { [ -f "$REPO_ROOT/Cargo.toml" ]; }
 
 no_stack_note() {
-  log_skip "$1 — no application stack wired yet (ADR-0002 is $(stack_status); /bootstrap-stack wires it)."
+  log_skip "$1 — no application workspace yet (no Cargo.toml at the repo root; $BOOTSTRAP_TICKET wires it)."
 }
 
 # --- Git helpers -------------------------------------------------------------

@@ -59,7 +59,7 @@ test_app() {
   #   cargo test ${PATTERN:+"$PATTERN"}            | php artisan test ${PATTERN:+--filter="$PATTERN"}
   # Also run the fixture conformance suite against the app's MIME layer (see fixtures/email/README.md).
   : "$FAST"
-  log_warn "ADR-0002 is Accepted but app tests are not wired yet — run /bootstrap-stack."
+  log_warn "Cargo.toml exists but app tests are not wired into scripts/test yet ($BOOTSTRAP_TICKET wires them)."
   return 1
 }
 

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Proves the new tests fail before any code exists. Called by the pipeline's `red` stage in the run's worktree.
+#   red-check <run dir> <ticket slug, e.g. 13-sign-in>
+# Exit 0 (PASS): the tests fail (a compile error counts). Exit 1 (FAIL): no test list, or the tests already pass.
+# Side effects: records sha256 of every protected test file in <run dir>/protected-tests.sha256, moves the test list
+# out of the worktree (<run dir>/protected-tests.txt) and removes .workboy-run/.
+set -u
+RUN="${1:?run dir}"
+SLUG="${2:?ticket slug}"
+LIST_IN=".workboy-run/protected-tests.txt"
+
+if [ ! -s "$LIST_IN" ]; then
+  echo "FAIL: $LIST_IN is missing or empty: write-tests must list the test files it wrote." >&2
+  exit 1
+fi
+mkdir -p "$RUN"
+grep -v '^[[:space:]]*$' "$LIST_IN" | sed 's#^\./##' | sort -u > "$RUN/protected-tests.txt"
+rm -rf .workboy-run
+
+missing=0
+while IFS= read -r f; do
+  if [ ! -f "$f" ]; then echo "FAIL: listed test file does not exist: $f" >&2; missing=1; fi
+done < "$RUN/protected-tests.txt"
+[ "$missing" -eq 0 ] || exit 1
+while IFS= read -r f; do sha256sum -- "$f"; done < "$RUN/protected-tests.txt" > "$RUN/protected-tests.sha256"
+
+num="${SLUG%%-*}"
+pattern="t${num}_ac"
+runner="$RUN/bin/test"
+[ -x "$runner" ] || runner="scripts/test"
+if "$runner" --help 2>&1 | grep -q -- '-k'; then
+  args=(-k "$pattern")
+  echo "red-check: running only tests matching '$pattern'"
+else
+  args=()
+  echo "red-check: scripts/test cannot filter yet; running all tests and treating any failure as red"
+fi
+
+out="$(mktemp)"
+trap 'rm -f "$out"' EXIT
+"$runner" "${args[@]}" > "$out" 2>&1
+code=$?
+tail -n 60 "$out"
+if [ "$code" -ne 0 ]; then
+  echo "red-check: PASS: the tests fail before the implementation (exit $code), as they should."
+  exit 0
+fi
+if grep -Eiq 'running 0 tests|ran 0 tests|no tests (ran|found)|0 passed|no test files found' "$out"; then
+  echo "red-check: FAIL: the filter '$pattern' matched no test (exit 0). Test names must contain the lower-case criterion ID." >&2
+else
+  echo "red-check: FAIL: the new tests already pass before any implementation, so they prove nothing." >&2
+fi
+exit 1

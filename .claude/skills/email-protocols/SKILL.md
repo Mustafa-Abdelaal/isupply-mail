@@ -6,7 +6,7 @@ description: Email domain knowledge for this client — IMAP sync (UID/UIDVALIDI
 # Email protocol knowledge router
 
 The canonical notes live in `docs/domain/`. Read the page(s) for your task **before** designing or
-reviewing, and cite the section you relied on in your plan or PR.
+reviewing, and cite the section you relied on in your plan or commit.
 
 | Working on | Read |
 |---|---|
