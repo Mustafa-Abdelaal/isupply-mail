@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse(Edit|Write): format the file Claude just wrote, using the project's formatter for
 # that language when it is installed. Silent no-op otherwise. Never fails the tool call.
-# STACK: the workspace bootstrap ticket adjusts this mapping to the chosen stack's formatters.
+# The app's formatters are rustfmt (edition 2024) and the workspace's Prettier (ADR-0002).
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -23,7 +23,7 @@ case "$file" in
   *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.css | *.scss | *.html | *.vue | *.svelte)
     [ -x "$PROJECT_DIR/node_modules/.bin/prettier" ] && fmt "$PROJECT_DIR/node_modules/.bin/prettier" --write --log-level warn "$file"
     ;;
-  *.rs) have rustfmt && fmt rustfmt --edition 2021 "$file" ;;
+  *.rs) have rustfmt && fmt rustfmt --edition 2024 "$file" ;;
   *.go) have gofmt && fmt gofmt -w "$file" ;;
   *.php) [ -x "$PROJECT_DIR/vendor/bin/pint" ] && fmt "$PROJECT_DIR/vendor/bin/pint" "$file" ;;
   *.kt | *.kts) have ktlint && fmt ktlint -F "$file" ;;

@@ -7,11 +7,11 @@ behavior are identical.
 
 | Tier | What | Where / tool | Runs in |
 |---|---|---|---|
-| **Unit** | Pure logic: parsing helpers, threading, state, outbox decisions | STACK test runner; repo tooling uses `unittest` | `scripts/test` (every commit; Stop hook with `--fast`) |
-| **Fixture conformance** | Every message in `fixtures/email/manifest.json` interpreted exactly as expected | Reference: `scripts/tests/test_fixtures.py`; app: a conformance test wired by `/bootstrap-stack` | `scripts/test` |
+| **Unit** | Pure logic: parsing helpers, threading, state, outbox decisions | `cargo nextest` (or `cargo test`) and Vitest; repo tooling uses `unittest` | `scripts/test` (every commit; Stop hook with `--fast`) |
+| **Fixture conformance** | Every message in `fixtures/email/manifest.json` interpreted exactly as expected | Reference: `scripts/tests/test_fixtures.py`; app: a conformance test that arrives with roadmap ticket 02 | `scripts/test` |
 | **Integration** | Real IMAP/SMTP behavior: sync, IDLE, send, folders, flags, UIDVALIDITY changes | `scripts/dev-mail` (GreenMail) + tests named `*integration*` | `scripts/test --integration`, `scripts/check --full`, CI `integration` job |
-| **Platform/adapter contract** | Each platform adapter satisfies the same interface tests | STACK | CI platform jobs |
-| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | STACK (Playwright for web; platform drivers) + `/verify-ui` screenshots | CI (after bootstrap), before release |
+| **Platform/adapter contract** | Each platform adapter satisfies the same interface tests | Added with the first adapter | CI platform jobs |
+| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | `/verify-ui` screenshots; automated end-to-end and mutation tools arrive with roadmap ticket 02 | Before release |
 | **Security** | Hostile fixtures through the sanitizer, header-injection strings, limits | Unit + conformance | `scripts/test` |
 | **Performance** | 100k-message folder, cold start, open message | `scripts/dev-mail seed --bulk N` + benchmarks | Before release, and on demand |
 

@@ -2,11 +2,8 @@
 # Run the app locally.
 #
 # Usage: scripts/dev [web|desktop|android|ios|server]
-#   web      web client dev server (prints the URL to open)
-#   desktop  desktop client for the current OS
-#   android  Android emulator/device build
-#   ios      iOS simulator build (macOS only)
-#   server   backend services (gateway / push relay / provisioning), if any
+#   desktop  desktop client for the current OS (Tauri dev window with hot reload)
+#   web, android, ios, server  not available yet; they arrive with later tickets
 #
 # Pair with `scripts/dev-mail up` so the app has a local IMAP/SMTP server with seeded mail.
 
@@ -22,14 +19,11 @@ if ! stack_ready; then
 fi
 
 case "$target" in
-  web | desktop | android | ios | server)
-    # STACK: launch each target here, e.g.
-    #   web)     flutter run -d web-server --web-port 5173   | pnpm --filter web dev
-    #   desktop) flutter run -d "$(uname -s | tr A-Z a-z)"   | pnpm --filter desktop tauri dev
-    #   android) flutter run -d android                      | pnpm --filter mobile android
-    #   ios)     flutter run -d ios                          | pnpm --filter mobile ios
-    #   server)  php artisan serve                           | pnpm --filter server dev
-    die "scripts/dev $target is not wired yet ($BOOTSTRAP_TICKET wires it)."
+  desktop)
+    need_cargo || exit 1
+    ensure_js_deps || die "dependency install failed"
+    exec pnpm --filter desktop tauri dev
     ;;
+  web | android | ios | server) die "scripts/dev $target is not available: it arrives with a later ticket." ;;
   *) die "unknown target: $target (web|desktop|android|ios|server)" ;;
 esac

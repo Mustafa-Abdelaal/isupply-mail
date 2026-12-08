@@ -20,6 +20,6 @@ paths:
 - **Safety**: dev tools refuse non-local mail hosts by default and take passwords from environment
   variables, never CLI arguments. Never add network calls to the default `scripts/check` path, except
   through the opt-in `--full` integration tier.
-- `STACK:` comments mark placeholders that roadmap ticket 01 (the workspace bootstrap) replaces. Don't remove them without wiring
-  the real command.
+- **App steps**: guard them with `need_cargo` or `ensure_js_deps`, because workboy runs the scripts in a
+  fresh worktree. `-k` with no match must pass in every runner.
 - `shellcheck` must pass (CI runs it). Add a test for new behavior.

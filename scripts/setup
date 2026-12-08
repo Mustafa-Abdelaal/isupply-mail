@@ -4,7 +4,7 @@
 # Usage: scripts/setup [--quiet]
 #   1. points git at the repo's hooks (.githooks: secret scan, Conventional Commits)
 #   2. makes scripts and hooks executable
-#   3. STACK: installs application dependencies
+#   3. installs the pinned Rust toolchain, fetches crates and installs JS packages
 #   4. runs scripts/doctor
 #
 # Cloud sessions run this automatically from the Claude Code SessionStart hook.
@@ -30,19 +30,35 @@ fi
 chmod +x scripts/check scripts/lint scripts/test scripts/fmt scripts/dev scripts/dev-mail \
   scripts/setup scripts/doctor scripts/github/*.sh .claude/hooks/*.sh .githooks/* 2>/dev/null || true
 
-install_app_deps() {
-  if ! stack_ready; then
-    [ "$QUIET" = 1 ] || no_stack_note "dependency install"
-    return 0
+install_rust() {
+  need_cargo || return 1
+  local channel
+  channel="$(rust_channel)"
+  if have rustup && ! { rustup component list --toolchain "$channel" --installed 2>/dev/null | grep -q '^rustfmt' &&
+    rustup component list --toolchain "$channel" --installed 2>/dev/null | grep -q '^clippy'; }; then
+    rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy || return 1
   fi
-  # STACK: install dependencies here (must be idempotent and non-interactive), e.g.
-  #   flutter pub get   | pnpm install --frozen-lockfile   | cargo fetch   | composer install
-  log_warn "Cargo.toml exists but dependency install is not wired into scripts/setup yet ($BOOTSTRAP_TICKET wires it)."
+  if [ "$QUIET" = 1 ]; then cargo fetch --locked --quiet; else cargo fetch --locked; fi
 }
-install_app_deps
+
+install_js() {
+  need_pnpm || return 1
+  local args=(install --frozen-lockfile --prefer-offline)
+  [ "$QUIET" = 1 ] && args+=(--reporter=silent)
+  CI="${CI:-true}" pnpm "${args[@]}"
+}
+
+failed=0
+if ! stack_ready; then
+  [ "$QUIET" = 1 ] || no_stack_note "dependency install"
+else
+  install_rust || { log_err "Rust dependencies were not installed"; failed=1; }
+  install_js || { log_err "JS dependencies were not installed"; failed=1; }
+fi
 
 if [ "$QUIET" = 1 ]; then
   scripts/doctor --quiet || true
 else
   scripts/doctor || true
 fi
+exit "$failed"

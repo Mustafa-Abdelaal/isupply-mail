@@ -5,7 +5,8 @@
 #   required     git, bash, python3 (repo tooling), jq (Claude Code hooks; python fallback exists)
 #   recommended  gh (GitHub skills), shellcheck
 #   optional     docker (local mail server), actionlint
-#   STACK        application toolchain (added by the workspace bootstrap ticket)
+#   app          rustup + the toolchain in rust-toolchain.toml, Node (.nvmrc), pnpm and, on Linux,
+#                the Tauri system libraries (all required once the workspace exists)
 
 # shellcheck source=lib/common.sh
 source "$(dirname "$0")/lib/common.sh"
@@ -34,17 +35,56 @@ report required "python 3.9+" "$(ok_if python_bin)" "macOS: brew install python 
 report recommended "jq (hook JSON parsing; python fallback is slower)" "$(ok_if have jq)" "brew install jq | winget install jqlang.jq | apt install jq"
 report recommended "gh (GitHub CLI for issue/PR skills)" "$(ok_if have gh)" "https://cli.github.com then: gh auth login"
 report recommended "shellcheck" "$(ok_if have shellcheck)" "brew install shellcheck | winget install koalaman.shellcheck | apt install shellcheck"
-report optional "docker (local mail server: scripts/dev-mail)" "$(ok_if have docker)" "https://docs.docker.com/get-docker/"
+report optional "docker (local mail server: scripts/dev-mail)" "$(ok_if have docker)" "Linux: sudo apt install docker.io docker-compose-v2 | macOS: brew install --cask docker | Windows: winget install Docker.DockerDesktop"
 report optional "actionlint (workflow linting)" "$(ok_if have actionlint)" "brew install actionlint"
 
 if [ "$(git -C "$REPO_ROOT" config --get core.hooksPath 2>/dev/null || true)" != ".githooks" ]; then
   log_warn "git hooks not enabled — run scripts/setup"
 fi
 
-# STACK: check the application toolchain here (versions pinned in ADR-0002), e.g.
-#   report required "flutter 3.x" "$(ok_if have flutter)" "https://docs.flutter.dev/get-started/install"
-#   report required "node 22 + pnpm" "$(ok_if have pnpm)" "corepack enable"
-if ! stack_ready && [ "$QUIET" = 0 ]; then
+check_rust() {
+  local channel install ok=0
+  channel="$(rust_channel)"
+  install="rustup toolchain install $channel --profile minimal --component rustfmt --component clippy"
+  report required "rustup" "$(ok_if have rustup)" "Linux: sudo apt install rustup | macOS: brew install rustup | Windows: winget install Rustlang.Rustup (https://rustup.rs), then: $install"
+  if have rustup && rustup component list --toolchain "$channel" --installed 2>/dev/null | grep -q '^clippy' &&
+    rustup component list --toolchain "$channel" --installed 2>/dev/null | grep -q '^rustfmt'; then
+    ok=1
+  fi
+  report required "rust $channel with rustfmt and clippy" "$ok" "$install"
+}
+
+check_node() {
+  local want ok=0
+  want="$(tr -d ' \r\nv' <"$REPO_ROOT/.nvmrc")"
+  want="${want%%.*}"
+  if have node; then
+    case "$(node --version 2>/dev/null)" in v"$want".*) ok=1 ;; esac
+  fi
+  report required "node $want" "$ok" "nvm install $want (https://github.com/nvm-sh/nvm) | macOS: brew install node@$want | https://nodejs.org/en/download"
+  report required "pnpm" "$(ok_if have pnpm)" "npm install -g pnpm@10 --prefix ~/.local"
+}
+
+check_linux_libs() {
+  [ "$(uname -s)" = Linux ] || return 0
+  local lib missing="" ok=0
+  if have pkg-config; then
+    for lib in webkit2gtk-4.1 gtk+-3.0 librsvg-2.0 ayatana-appindicator3-0.1 openssl; do
+      pkg-config --exists "$lib" 2>/dev/null || missing="$missing $lib"
+    done
+  else
+    missing=" pkg-config"
+  fi
+  have cc || have gcc || have clang || missing="$missing C-compiler"
+  [ -z "$missing" ] && ok=1
+  report required "Tauri Linux libraries" "$ok" "missing:$missing. Install: sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev"
+}
+
+if stack_ready; then
+  check_rust
+  check_node
+  check_linux_libs
+elif [ "$QUIET" = 0 ]; then
   no_stack_note "app toolchain check"
 fi
 

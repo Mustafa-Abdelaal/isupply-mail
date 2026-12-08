@@ -69,7 +69,8 @@ flowchart LR
 
 ## Physical layout
 
-From [ADR-0002](../decisions/0002-technology-stack.md). The app code arrives with roadmap ticket 01.
+From [ADR-0002](../decisions/0002-technology-stack.md). Rust-to-TypeScript types will use `ts-rs`
+(ADR-0002 leaves the pick to the bootstrap ticket); i18n is `i18next` + `react-i18next`.
 
 | Path | What | Tech |
 |---|---|---|

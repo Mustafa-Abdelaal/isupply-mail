@@ -12,6 +12,18 @@ set -o errexit -o nounset -o pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export REPO_ROOT
 
+# rustup and user-level npm installs live here; hooks and workboy often start with a bare PATH.
+for _d in "${HOME:-}/.local/bin" "${HOME:-}/.cargo/bin"; do
+  if [ -d "$_d" ]; then
+    case ":$PATH:" in
+      *":$_d:"*) ;;
+      *) PATH="$_d:$PATH" ;;
+    esac
+  fi
+done
+unset _d
+export PATH
+
 if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
   _c_red=$'\033[31m' _c_green=$'\033[32m' _c_yellow=$'\033[33m' _c_blue=$'\033[34m' _c_dim=$'\033[2m' _c_off=$'\033[0m'
 else
@@ -66,6 +78,37 @@ no_stack_note() {
   log_skip "$1 — no application workspace yet (no Cargo.toml at the repo root; $BOOTSTRAP_TICKET wires it)."
 }
 
+# Toolchain guards. They return 1 (not exit) so a step can report the failure.
+need_cargo() {
+  have cargo && return 0
+  log_err "cargo not found. Run scripts/doctor for the install command."
+  return 1
+}
+
+need_pnpm() {
+  have pnpm && have node && return 0
+  log_err "node and pnpm are required. Run scripts/doctor for the install commands."
+  return 1
+}
+
+# Install JS dependencies when absent or older than the lockfile (a fresh git worktree has none).
+ensure_js_deps() {
+  need_pnpm || return 1
+  local stamp="$REPO_ROOT/node_modules/.modules.yaml"
+  if [ -f "$stamp" ] && [ ! "$REPO_ROOT/pnpm-lock.yaml" -nt "$stamp" ]; then
+    return 0
+  fi
+  log_step "installing JS dependencies"
+  (cd "$REPO_ROOT" && CI="${CI:-true}" pnpm install --frozen-lockfile --prefer-offline) || return 1
+  # pnpm leaves the stamp untouched when nothing changed.
+  if [ -f "$stamp" ]; then touch "$stamp"; fi
+}
+
+# The toolchain version pinned in rust-toolchain.toml.
+rust_channel() {
+  sed -n 's/^channel *= *"\(.*\)".*/\1/p' "$REPO_ROOT/rust-toolchain.toml"
+}
+
 # --- Git helpers -------------------------------------------------------------
 
 # Merge-base with origin/main (falls back to main, then HEAD) — the reference for "changed files".
@@ -89,6 +132,25 @@ changed_files() {
     git -C "$REPO_ROOT" diff --name-only --diff-filter=ACMR "$base" -- 2>/dev/null || true
     git -C "$REPO_ROOT" ls-files --others --exclude-standard 2>/dev/null || true
   } | sort -u
+}
+
+# True when a changed file (deletions included) matches the given kind: rust | js.
+app_changed() {
+  local kind="$1" f base
+  base="$(base_ref)"
+  while IFS= read -r f; do
+    case "$kind:$f" in
+      rust:*.rs | rust:Cargo.toml | rust:*/Cargo.toml | rust:Cargo.lock | rust:rust-toolchain.toml | rust:*clippy.toml | \
+        rust:*rustfmt.toml | rust:.cargo/* | rust:apps/desktop/src-tauri/*) return 0 ;;
+      js:apps/desktop/src-tauri/*) ;;
+      js:*.ts | js:*.tsx | js:*.js | js:*.jsx | js:*.mjs | js:*.cjs | js:apps/*.json | js:apps/*.css | js:apps/*.html | \
+        js:package.json | js:pnpm-lock.yaml | js:pnpm-workspace.yaml | js:.nvmrc) return 0 ;;
+    esac
+  done < <(
+    git -C "$REPO_ROOT" diff --name-only "$base" -- 2>/dev/null || true
+    git -C "$REPO_ROOT" ls-files --others --exclude-standard 2>/dev/null || true
+  )
+  return 1
 }
 
 # --- Step runner ---------------------------------------------------------------

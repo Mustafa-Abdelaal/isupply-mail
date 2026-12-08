@@ -1,6 +1,6 @@
 ---
 label: wayfinder:task
-status: open
+status: closed
 mode: afk
 category: tooling-meta
 assignee:
@@ -30,3 +30,15 @@ Build the empty but working project skeleton the rest of the map stands on, foll
 
 - Versions: pin the toolchain in `rust-toolchain.toml`; JS versions in the pnpm catalogue. Adding dependencies is pre-approved for this ticket only when ADR-0002 or ADR-0006 names them.
 - `crates/mail-core` must stay usable by a future server (no Tauri types in its public API; async code is `Send`).
+
+## Resolution
+
+Built by hand on 2026-12-09. The Cargo and pnpm workspaces exist, every `scripts/*` command runs the
+app's formatters, linters and tests, and `scripts/dev desktop` opens the window.
+
+- Rust-to-TypeScript types will use `ts-rs`; the dependency arrives with the first generated type.
+- `i18next` and `react-i18next` are the translation libraries.
+- `cargo test` is used when `cargo-nextest` is not installed.
+- "No `STACK:` marker left in docs" does not cover the accepted ADR and the roadmap files that describe
+  the convention. `.github/` still has markers, and CI fails until the CI ticket installs pnpm and the
+  Tauri libraries there.

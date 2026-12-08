@@ -88,9 +88,7 @@ fi
 
 # --- Application workspace (stack chosen in ADR-0002) ----------------------------------------
 if [ -f Cargo.toml ]; then
-  markers="$(grep -rl 'STACK:' scripts .claude/hooks 2>/dev/null | wc -l | tr -d ' ')"
   add "- Technology stack: ADR-0002; workspace exists (Cargo.toml)."
-  [ "$markers" != "0" ] && add "- ${markers} file(s) still contain STACK: placeholders (the workspace bootstrap ticket wires them)."
 else
   add "- Technology stack: ADR-0002; no application code yet (no Cargo.toml). The roadmap ticket \"Bootstrap the Rust, Tauri and React workspace\" creates it; until then scripts/check runs repo-level checks only."
 fi

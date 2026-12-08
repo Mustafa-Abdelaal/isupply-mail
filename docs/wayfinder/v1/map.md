@@ -58,6 +58,8 @@ This section isn't standard wayfinder. It's for the owner. Open tickets are the 
 
 <!-- one line per closed ticket: a link to the ticket file with its title as the link text, then a one-line gist -->
 
+- [Bootstrap the Rust, Tauri and React workspace and wire the scripts](tickets/01-bootstrap-workspace.md): the empty app builds and every script checks it; ts-rs for generated types, i18next for translations.
+
 
 ## Not yet specified
 

@@ -5,6 +5,8 @@
 #   --check   verify formatting without writing (CI / scripts/check)
 #   FILES     format only these files (default: whole repo, or changed files with --changed)
 #
+# Rust is formatted by rustfmt, everything else in the app by Prettier. Docs and Markdown are left alone.
+#
 # Email fixtures (*.eml) are byte-exact test data and are never formatted.
 
 # shellcheck source=lib/common.sh
@@ -24,23 +26,57 @@ for arg in "$@"; do
 done
 cd "$REPO_ROOT"
 
-if [ "${#FILES[@]}" -eq 0 ] && [ "$CHANGED" = 1 ]; then
-  while IFS= read -r f; do [ -n "$f" ] && FILES+=("$f"); done < <(changed_files)
+WHOLE=0
+if [ "${#FILES[@]}" -eq 0 ]; then
+  if [ "$CHANGED" = 1 ]; then
+    while IFS= read -r f; do [ -n "$f" ] && FILES+=("$f"); done < <(changed_files)
+  else
+    WHOLE=1
+  fi
 fi
 
-fmt_app() {
-  if ! stack_ready; then
-    no_stack_note "app formatting"
-    return 0
+# Split the file list into app files for each formatter.
+RUST_FILES=()
+OTHER_FILES=()
+for f in ${FILES[@]+"${FILES[@]}"}; do
+  f="${f#"$REPO_ROOT"/}"
+  f="${f#./}"
+  case "$f" in
+    fixtures/* | docs/* | scripts/* | infra/* | .claude/* | .github/* | .githooks/* | .workboy/* | *.md | *.eml) continue ;;
+  esac
+  [ -f "$f" ] || continue
+  case "$f" in
+    *.rs) RUST_FILES+=("$f") ;;
+    *) OTHER_FILES+=("$f") ;;
+  esac
+done
+
+fmt_rust() {
+  need_cargo || return 1
+  if [ "$WHOLE" = 1 ]; then
+    if [ "$CHECK" = 1 ]; then cargo fmt --all -- --check; else cargo fmt --all; fi
+  elif [ "$CHECK" = 1 ]; then
+    rustfmt --edition 2024 --check "${RUST_FILES[@]}"
+  else
+    rustfmt --edition 2024 "${RUST_FILES[@]}"
   fi
-  # STACK: format (or with $CHECK=1, verify) application code here, e.g.
-  #   dart format ${CHECK:+--set-exit-if-changed --output=none} <paths>
-  #   pnpm exec prettier ${CHECK:+--check} ${CHECK:---write} <paths>
-  #   cargo fmt --all ${CHECK:+-- --check}  | vendor/bin/pint ${CHECK:+--test}
-  : "$CHECK" "${FILES[@]+"${FILES[@]}"}"
-  log_warn "Cargo.toml exists but formatting is not wired into scripts/fmt yet ($BOOTSTRAP_TICKET wires it)."
-  return 1
 }
 
-run_step "app format" fmt_app
+fmt_prettier() {
+  ensure_js_deps || return 1
+  local mode=--write
+  [ "$CHECK" = 1 ] && mode=--check
+  if [ "$WHOLE" = 1 ]; then
+    pnpm exec prettier "$mode" .
+  else
+    pnpm exec prettier "$mode" --ignore-unknown "${OTHER_FILES[@]}"
+  fi
+}
+
+if ! stack_ready; then
+  no_stack_note "app formatting"
+else
+  if [ "$WHOLE" = 1 ] || [ "${#RUST_FILES[@]}" -gt 0 ]; then run_step "cargo fmt" fmt_rust; fi
+  if [ "$WHOLE" = 1 ] || [ "${#OTHER_FILES[@]}" -gt 0 ]; then run_step "prettier" fmt_prettier; fi
+fi
 finish_steps

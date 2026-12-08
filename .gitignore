@@ -56,6 +56,9 @@ desktop.ini
 !.vscode/extensions.json
 
 # ---------------------------------------------------------------------------
-# STACK: application build outputs are added here by /bootstrap-stack
-# (e.g. build/, dist/, .dart_tool/, node_modules/, target/, android/.gradle/).
+# Application build outputs
 # ---------------------------------------------------------------------------
+node_modules/
+target/
+dist/
+apps/desktop/src-tauri/gen/

@@ -14,7 +14,6 @@ Checks (errors fail CI; warnings are printed, and fail too with --strict):
   links       relative Markdown links in docs/, skills, agents, rules and root *.md resolve
   adrs        docs/decisions/NNNN-*.md have a valid Status line and are listed in the index
   fixtures    .gitattributes protects *.eml; no stray .eml files outside fixtures/email/
-  stack       reports remaining STACK: placeholders (warning once ADR-0002 is Accepted)
 """
 
 from __future__ import annotations
@@ -293,17 +292,6 @@ def check_fixture_hygiene(report: Report) -> None:
             report.error(f, ".eml files are only allowed under fixtures/email/ (real mail must never be committed)")
 
 
-def check_stack_markers(report: Report) -> None:
-    adr = REPO / "docs" / "decisions" / "0002-technology-stack.md"
-    accepted = adr.is_file() and re.search(r"^- \*\*Status:\*\* *Accepted", adr.read_text(encoding="utf-8"), re.MULTILINE)
-    count = 0
-    for f in list((REPO / "scripts").glob("*")) + list((REPO / ".claude" / "hooks").glob("*.sh")):
-        if f.is_file() and "STACK:" in f.read_text(encoding="utf-8", errors="replace"):
-            count += 1
-    if accepted and count:
-        report.warn("stack", f"ADR-0002 is Accepted but {count} script(s) still contain STACK: placeholders — the bootstrap ticket (docs/wayfinder/v1/tickets/01-bootstrap-workspace.md) wires them")
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--strict", action="store_true", help="treat warnings as errors")
@@ -320,7 +308,6 @@ def main(argv=None) -> int:
             check_links(md, md.read_text(encoding="utf-8"), report)
     check_adrs(report)
     check_fixture_hygiene(report)
-    check_stack_markers(report)
     for w in report.warnings:
         print(f"warning: {w}", file=sys.stderr)
     for e in report.errors:

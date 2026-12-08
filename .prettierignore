@@ -1,0 +1,17 @@
+# Prettier covers application code only: never docs, fixtures, Markdown or repo tooling.
+*.md
+docs/
+fixtures/
+scripts/
+infra/
+.claude/
+.github/
+.githooks/
+.workboy/
+.scratch/
+
+dist/
+target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/icons/
+pnpm-lock.yaml

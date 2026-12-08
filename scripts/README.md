@@ -1,19 +1,22 @@
 # scripts/: the stable command interface
 
 Agents, git hooks, Claude Code hooks, skills, CI and humans all call these scripts and nothing else.
-That keeps behavior identical everywhere, and lets the technology stack be wired in later without
-changing the workflow (`STACK:` comments mark the placeholders that the roadmap ticket "Bootstrap the Rust, Tauri and React workspace" replaces).
+That keeps behavior identical everywhere. The app scripts find `~/.cargo/bin` and `~/.local/bin` themselves,
+and install missing JS packages first, so they work in a fresh git worktree.
 
 | Script | Purpose | Flags |
 |---|---|---|
 | `check` | Quality gate: `fmt --check` + `lint` + `test` | `--fast`, `--changed`, `--full` (+ integration) |
-| `lint` | Agent-config validator, shellcheck, Python syntax, actionlint, app linters | `--changed` |
-| `test` | Repo tooling, hook and fixture tests; app tests | `-k PATTERN`, `--integration`, `--integration-only`, `--fast` |
-| `fmt` | App formatters (fixtures are never formatted) | `--check`, `--changed`, `[files]` |
-| `dev` | Run the app (`web`, `desktop`, `android`, `ios`, `server`) | |
+| `lint` | Agent-config validator, shellcheck, Python syntax, actionlint, cargo clippy, ESLint, `tsc -b` | `--changed` |
+| `test` | Repo tooling, hook and fixture tests; `cargo nextest` (or `cargo test`) and Vitest | `-k PATTERN`, `--integration`, `--integration-only`, `--fast` |
+| `fmt` | rustfmt and Prettier (fixtures and docs are never formatted) | `--check`, `--changed`, `[files]` |
+| `dev` | Run the app (`desktop`; `web`, `android`, `ios`, `server` arrive with later tickets) | |
 | `dev-mail` | Local GreenMail server: `up`, `seed`, `reset`, `send`, `status`, `logs`, `down` | |
 | `setup` | Idempotent setup: git hooks path, permissions, dependencies, doctor | `--quiet` |
 | `doctor` | Toolchain check with install hints | `--quiet` |
+
+The tests that plant a violation to prove each script fails take minutes. They run only when the script
+wiring differs from `origin/main`, with `ISUPPLY_SLOW=1`, or with `scripts/test -k t01`.
 
 Every script supports `--help`.
 

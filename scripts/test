@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Test runner: repo tooling + hooks + fixture conformance always; app tests via STACK wiring.
+# Test runner: repo tooling, hooks and fixtures (unittest), then the app (cargo nextest or cargo test, Vitest).
 #
 # Usage: scripts/test [--fast] [--changed] [--integration | --integration-only] [-k PATTERN]
-#   --fast              skip slow suites (STACK: e.g. widget/e2e tests)
+#   --fast              skip slow suites (the planted-violation tests of the scripts)
 #   --integration       also run tests that need the local mail server (scripts/dev-mail up)
 #   --integration-only  run only those integration tests
-#   -k PATTERN          only run tests whose name matches PATTERN (passed to each runner)
+#   -k PATTERN          only run tests whose name matches PATTERN (passed to each runner; no match passes)
 
 # shellcheck source=lib/common.sh
 source "$(dirname "$0")/lib/common.sh"
@@ -29,6 +29,7 @@ done
 cd "$REPO_ROOT"
 require_python
 export PYTHONDONTWRITEBYTECODE=1
+if [ "$FAST" = 1 ]; then export ISUPPLY_FAST=1; fi
 
 unittest_args() {
   printf '%s\n' -m unittest discover -s scripts/tests -p 'test_*.py'
@@ -39,7 +40,11 @@ unittest_args() {
 test_tooling() {
   local args=()
   while IFS= read -r a; do args+=("$a"); done < <(unittest_args)
-  ISUPPLY_INTEGRATION=0 "$PY" "${args[@]}"
+  local rc=0
+  ISUPPLY_INTEGRATION=0 "$PY" "${args[@]}" || rc=$?
+  # Python 3.12+ exits 5 when -k matches nothing; that is not a failure.
+  if [ "$rc" = 5 ] && [ -n "$PATTERN" ]; then rc=0; fi
+  return "$rc"
 }
 
 test_integration() {
@@ -49,23 +54,36 @@ test_integration() {
   ISUPPLY_INTEGRATION=1 "$PY" "${args[@]}"
 }
 
+test_rust() {
+  need_cargo || return 1
+  if have cargo-nextest; then
+    cargo nextest run --workspace --no-tests=pass ${PATTERN:+"$PATTERN"}
+  else
+    cargo test --workspace ${PATTERN:+"$PATTERN"}
+  fi
+}
+
+test_vitest() {
+  ensure_js_deps || return 1
+  if [ -n "$PATTERN" ]; then
+    pnpm --filter desktop test --passWithNoTests -t "$PATTERN"
+  else
+    pnpm --filter desktop test --passWithNoTests
+  fi
+}
+
 test_app() {
   if ! stack_ready; then
     no_stack_note "app tests"
     return 0
   fi
-  # STACK: run the application's test suites here (respect $FAST and $PATTERN), e.g.
-  #   flutter test ${PATTERN:+--name "$PATTERN"}   | pnpm -r test ${PATTERN:+-t "$PATTERN"}
-  #   cargo test ${PATTERN:+"$PATTERN"}            | php artisan test ${PATTERN:+--filter="$PATTERN"}
-  # Also run the fixture conformance suite against the app's MIME layer (see fixtures/email/README.md).
-  : "$FAST"
-  log_warn "Cargo.toml exists but app tests are not wired into scripts/test yet ($BOOTSTRAP_TICKET wires them)."
-  return 1
+  run_step "cargo test" test_rust
+  run_step "vitest" test_vitest
 }
 
 if [ "$ONLY_INTEGRATION" = 0 ]; then
   run_step "tooling + hooks + fixtures" test_tooling
-  run_step "app" test_app
+  test_app
 fi
 if [ "$INTEGRATION" = 1 ]; then
   run_step "integration (dev mail server)" test_integration

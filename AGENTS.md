@@ -22,8 +22,8 @@ Product: [vision](docs/product/vision.md) · [requirements](docs/product/require
 - **The roadmap is [docs/wayfinder/v1/map.md](docs/wayfinder/v1/map.md)**: one file per ticket in
   `docs/wayfinder/v1/tickets/`. Work comes from a ticket and lands on `main`
   ([ADR-0005](docs/decisions/0005-main-only-ticket-workflow.md)).
-- **No app code exists yet.** It arrives with the first ticket, which builds the workspace and connects
-  the scripts below. Until it lands, the app tiers of `scripts/test` and `scripts/lint` are skipped.
+- **The workspace is an empty skeleton** (engine crate, Tauri shell, React UI), wired to the scripts below.
+  Features arrive ticket by ticket.
 
 ## Commands — the only interface agents use
 
@@ -36,7 +36,7 @@ scripts encode flags, ordering and environment, and CI runs exactly the same one
 | Fast gate (what the hooks run) / gate + integration tests (Docker) | `scripts/check --fast` · `scripts/check --full` |
 | Tests, optionally filtered; integration tests need the dev mail server | `scripts/test [-k pattern] [--integration]` |
 | Lint · format | `scripts/lint` · `scripts/fmt [files]` |
-| Run the app (after the bootstrap ticket) | `scripts/dev desktop\|android\|ios` |
+| Run the app (mobile arrives with later tickets) | `scripts/dev desktop` |
 | End-to-end tests · mutation tests (arrive with the test-harness ticket) | `scripts/test --e2e` · `scripts/mutants` |
 | Local IMAP/SMTP server seeded with fixture mail | `scripts/dev-mail up\|seed\|reset\|send\|status\|down` |
 | First-time setup · toolchain check | `scripts/setup` · `scripts/doctor` |
@@ -58,7 +58,7 @@ scripts encode flags, ordering and environment, and CI runs exactly the same one
 | `infra/dev-mail/` | Docker Compose for the local GreenMail IMAP/SMTP server |
 | `.claude/` | Skills, subagents, path-scoped rules, hooks, settings (Claude Code) |
 | `.github/` | CI and workflow files |
-| `crates/mail-core` | The Rust mail engine (IMAP sync, MIME, sanitising, store, search, outbox). No UI or Tauri types in its API. Created by the bootstrap ticket |
+| `crates/mail-core` | The Rust mail engine (IMAP sync, MIME, sanitising, store, search, outbox). No UI or Tauri types in its API. |
 | `apps/desktop` | The React/TypeScript UI, one codebase for every screen |
 | `apps/desktop/src-tauri` | The Tauri 2 app shell: commands and events into `mail-core`, OS integration |
 

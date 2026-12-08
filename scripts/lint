@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Linters: repo-level checks always run; application linters are wired by the workspace bootstrap ticket.
+# Linters for the repo tooling and the application.
 #
 # Usage: scripts/lint [--fast] [--changed]
 #   agent-config  .claude/ skills, agents, rules, hooks, settings + docs links + ADRs (validate_config.py)
 #   shell         shellcheck on every bash script (skipped locally if shellcheck is missing; CI has it)
 #   python        syntax check of repo tooling (+ ruff if installed)
 #   workflows     actionlint on .github/workflows (if installed)
-#   app           STACK: the application's analyzers/linters/type checkers
+#   app           cargo clippy (warnings are errors), ESLint, tsc -b
+#   --changed     skip the Rust or the JS app linters when no file of that kind changed
 
 # shellcheck source=lib/common.sh
 source "$(dirname "$0")/lib/common.sh"
@@ -80,21 +81,42 @@ lint_workflows() {
   actionlint
 }
 
+lint_clippy() {
+  need_cargo || return 1
+  cargo clippy --workspace --all-targets -- -D warnings
+}
+
+lint_eslint() {
+  ensure_js_deps || return 1
+  pnpm exec eslint .
+}
+
+lint_tsc() {
+  ensure_js_deps || return 1
+  pnpm --filter desktop typecheck
+}
+
 lint_app() {
   if ! stack_ready; then
     no_stack_note "app lint"
     return 0
   fi
-  # STACK: run the application's analyzers / linters / type checkers here, e.g.
-  #   flutter analyze --fatal-infos      | pnpm -r lint && pnpm -r typecheck
-  #   cargo clippy --all-targets -- -D warnings | vendor/bin/phpstan analyse
-  log_warn "Cargo.toml exists but app lint is not wired into scripts/lint yet ($BOOTSTRAP_TICKET wires it)."
-  return 1
+  if [ "$CHANGED" = 0 ] || app_changed rust; then
+    run_step "clippy" lint_clippy
+  else
+    log_skip "clippy: no Rust file changed"
+  fi
+  if [ "$CHANGED" = 0 ] || app_changed js; then
+    run_step "eslint" lint_eslint
+    run_step "tsc" lint_tsc
+  else
+    log_skip "eslint, tsc: no JS file changed"
+  fi
 }
 
 run_step "agent-config" lint_agent_config
 run_step "shell" lint_shell
 run_step "python" lint_python
 run_step "workflows" lint_workflows
-run_step "app" lint_app
+lint_app
 finish_steps
