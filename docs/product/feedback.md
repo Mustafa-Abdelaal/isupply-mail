@@ -14,3 +14,5 @@ Rules distilled from it live in [owner-preferences.md](owner-preferences.md).
 | 2026-12-08 | "ignore the branches as this is a solo project and make everything on main" | Main-only workflow, no branches or PRs (ADR-0005); P-7 |
 | 2026-12-08 | "we can move it [web] down the road after desktop and mobile versions ship and running (but be planned ahead that it's coming later)" | Web version listed as out of scope for v1 and kept possible by the engine's API; P-11 |
 | 2026-12-08 | "No [Mac], we'll have to find a way to develop them on ubuntu and github" | macOS and iOS built and tested on GitHub's macOS runners; P-10 |
+| 2026-12-08 | "push everything done" | workboy lands each ticket and pushes `main` (`land_push = true` in `.workboy.toml`) |
+| 2026-12-08 | "yes it's a private repo" | CI rations minutes: Linux on every push, Windows and macOS nightly only when `main` changed (roadmap ticket "Run the quality gate on GitHub…") |
