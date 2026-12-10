@@ -5,6 +5,7 @@ mode: afk
 category: concurrency-sync
 assignee:
 blocked-by: [15-sync]
+may-edit: [Cargo.lock]
 ---
 # Hear about new mail straight away, and recover from dropped connections
 

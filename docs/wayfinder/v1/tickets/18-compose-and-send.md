@@ -5,6 +5,7 @@ mode: afk
 category: concurrency-sync
 assignee:
 blocked-by: [15-sync, 10-mime-parsing]
+may-edit: [Cargo.lock]
 ---
 # Write and send mail through a durable outbox
 

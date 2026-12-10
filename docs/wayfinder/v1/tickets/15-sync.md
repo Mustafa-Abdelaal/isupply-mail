@@ -5,6 +5,7 @@ mode: afk
 category: concurrency-sync
 assignee:
 blocked-by: [14-folders]
+may-edit: [Cargo.lock]
 ---
 # Sync folders: first download, updates, and server resets
 

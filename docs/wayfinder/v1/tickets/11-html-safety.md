@@ -5,6 +5,7 @@ mode: afk
 category: pattern-feature
 assignee:
 blocked-by: [10-mime-parsing]
+may-edit: [Cargo.lock]
 ---
 # Make HTML email safe to show
 

@@ -5,6 +5,7 @@ mode: afk
 category: pattern-feature
 assignee:
 blocked-by: [15-sync]
+may-edit: [Cargo.lock]
 ---
 # Group messages into conversations
 

@@ -5,6 +5,7 @@ mode: afk
 category: auth-permissions
 assignee:
 blocked-by: [02-test-harness]
+may-edit: [Cargo.lock]
 ---
 # Sign in with an address and password, and keep the password safe
 

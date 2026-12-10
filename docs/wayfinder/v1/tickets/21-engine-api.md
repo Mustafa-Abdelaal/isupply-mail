@@ -5,6 +5,7 @@ mode: afk
 category: pattern-feature
 assignee:
 blocked-by: [13-sign-in, 15-sync, 17-actions, 18-compose-and-send]
+may-edit: [Cargo.lock]
 ---
 # Give the UI one typed interface to the engine
 

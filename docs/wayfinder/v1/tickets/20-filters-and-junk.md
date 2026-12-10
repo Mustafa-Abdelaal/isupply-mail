@@ -5,6 +5,7 @@ mode: afk
 category: pattern-feature
 assignee:
 blocked-by: [17-actions]
+may-edit: [Cargo.lock]
 ---
 # Sort mail with filters, and catch junk
 

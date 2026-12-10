@@ -5,6 +5,7 @@ mode: afk
 category: pattern-feature
 assignee:
 blocked-by: [02-test-harness]
+may-edit: [Cargo.lock]
 ---
 # Parse messages and pass the fixture conformance suite
 

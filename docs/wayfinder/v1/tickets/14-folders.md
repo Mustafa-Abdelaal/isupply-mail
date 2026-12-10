@@ -5,6 +5,7 @@ mode: afk
 category: concurrency-sync
 assignee:
 blocked-by: [13-sign-in, 12-local-store]
+may-edit: [Cargo.lock]
 ---
 # Discover folders, including special and Arabic-named ones
 

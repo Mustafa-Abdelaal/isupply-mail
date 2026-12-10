@@ -5,6 +5,7 @@ mode: afk
 category: migration
 assignee:
 blocked-by: [02-test-harness]
+may-edit: [Cargo.lock]
 ---
 # Store mail locally in SQLite with search
 
