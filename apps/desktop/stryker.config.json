@@ -1,0 +1,8 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["src/**/*.{ts,tsx}", "!src/**/*.test.{ts,tsx}", "!src/test/**"],
+  "reporters": ["progress", "clear-text", "html", "json"],
+  "htmlReporter": { "fileName": "../../target/mutants/ui/index.html" },
+  "jsonReporter": { "fileName": "../../target/mutants/ui/mutation.json" }
+}

@@ -8,12 +8,34 @@ behavior are identical.
 | Tier | What | Where / tool | Runs in |
 |---|---|---|---|
 | **Unit** | Pure logic: parsing helpers, threading, state, outbox decisions | `cargo nextest` (or `cargo test`) and Vitest; repo tooling uses `unittest` | `scripts/test` (every commit; Stop hook with `--fast`) |
-| **Fixture conformance** | Every message in `fixtures/email/manifest.json` interpreted exactly as expected | Reference: `scripts/tests/test_fixtures.py`; app: a conformance test that arrives with roadmap ticket 02 | `scripts/test` |
+| **UI components** | Components and their calls into the Rust side | Vitest + Testing Library, with the mock Tauri bridge | `scripts/test` |
+| **Fixture conformance** | Every message in `fixtures/email/manifest.json` interpreted exactly as expected | Reference: `scripts/tests/test_fixtures.py`; app: `crates/mail-core/tests/conformance.rs` | `scripts/test` |
 | **Integration** | Real IMAP/SMTP behavior: sync, IDLE, send, folders, flags, UIDVALIDITY changes | `scripts/dev-mail` (GreenMail) + tests named `*integration*` | `scripts/test --integration`, `scripts/check --full`, CI `integration` job |
 | **Platform/adapter contract** | Each platform adapter satisfies the same interface tests | Added with the first adapter | CI platform jobs |
-| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | `/verify-ui` screenshots; automated end-to-end and mutation tools arrive with roadmap ticket 02 | Before release |
+| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | Playwright (browser, mock bridge) and WebdriverIO (real app); `/verify-ui` screenshots | `scripts/test --e2e`, before release |
+| **Mutation** | Do the tests notice changed code? | `cargo-mutants` (engine) and Stryker (UI); reports in `target/mutants/` | `scripts/mutants [crate\|ui]`, in phase audits; not in `scripts/check` |
+| **Traceability** | Every criterion of a closed ticket has a test | `scripts/agent/trace_acs.py` | `scripts/check` |
 | **Security** | Hostile fixtures through the sanitizer, header-injection strings, limits | Unit + conformance | `scripts/test` |
 | **Performance** | 100k-message folder, cold start, open message | `scripts/dev-mail seed --bulk N` + benchmarks | Before release, and on demand |
+
+## Where a new test goes
+
+- **Engine**: `crates/mail-core/tests/`. Shared helpers are in its `support/` folder; include one with
+  `#[path = "support/devmail.rs"] mod devmail;`.
+- **Conformance**: until the parser exists, every fixture is in `PENDING` in
+  `crates/mail-core/tests/support/conformance.rs` (reported, not failing). Ticket 10 wires `summarize`
+  to the parser and empties the list.
+- **Mail server**: call `fresh_mailbox()` from `support/devmail.rs` for a new user per test, mark the
+  test `#[ignore = "integration: scripts/test --integration"]` and put `integration` in its name.
+  Start the server first with `scripts/dev-mail up`.
+- **UI component**: `apps/desktop/src/**/*.test.tsx`. `mockBridge()` from `src/test/bridge.ts` answers
+  `invoke` and emits events; call `reset()` after each test.
+- **Browser**: `apps/desktop/e2e/browser/*.spec.ts`. The page runs with the mock bridge
+  (`vite --mode browser-test`). The first run downloads Chromium.
+- **Desktop**: `apps/desktop/e2e/desktop/*.e2e.ts`. `scripts/test --e2e` builds a debug app with the
+  Cargo feature `e2e` (embedded WebDriver server, never in release builds) and drives it. On Linux
+  without a display it uses `xvfb-run`.
+- **Traceability**: mention the criterion ID (`T02-AC1` or `t02_ac1`) in the test.
 
 ## Rules
 

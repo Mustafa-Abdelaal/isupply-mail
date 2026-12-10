@@ -2,7 +2,7 @@
 # The quality gate. CI runs exactly this; run it before every commit and PR.
 #
 # Usage: scripts/check [--fast] [--changed] [--full]
-#   (default)  format check + lint + unit tests — everything that needs no external services
+#   (default)  format check + lint + unit tests + criterion traceability — nothing needs external services
 #   --fast     quick subset used by the Claude Code Stop hook and the git pre-commit hook
 #   --changed  limit file-level checks to files changed vs origin/main (where supported)
 #   --full     also run integration tests against the local mail server (needs Docker)
@@ -31,6 +31,8 @@ fwd=()
 run_step "format" scripts/fmt --check ${fwd[@]+"${fwd[@]}"}
 run_step "lint" scripts/lint ${fwd[@]+"${fwd[@]}"}
 run_step "test" scripts/test ${fwd[@]+"${fwd[@]}"}
+require_python
+run_step "traceability" "$PY" scripts/agent/trace_acs.py
 
 if [ "$FULL" = 1 ]; then
   integration() {

@@ -30,6 +30,10 @@ environment variables (`.env.example`).
   That's why `scripts/dev-mail reset` uses `POST /api/service/reset`, which recreates the configured users
   with empty mailboxes, and then reseeds.
 - The hierarchy delimiter is `.`, so the logical folder `Projects/2026` becomes `Projects.2026` on the wire.
+- Each listener must start within `greenmail.startup.timeout` (default 2 s). On a busy machine the TLS
+  listeners miss that, the server aborts and the REST API never comes up, so `compose.yaml` sets 30 s.
+- Integration tests get their own throwaway user from `POST /api/user`
+  (`crates/mail-core/tests/support/devmail.rs`), so they never share a mailbox.
 
 ## Fidelity and limits
 

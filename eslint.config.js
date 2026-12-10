@@ -8,6 +8,7 @@ export default defineConfig(
   globalIgnores([
     '**/dist/',
     '**/target/',
+    '**/.stryker-tmp/',
     '**/src-tauri/gen/',
     '**/src-tauri/icons/',
     '.claude/',

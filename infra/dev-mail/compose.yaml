@@ -13,6 +13,7 @@ services:
       GREENMAIL_OPTS: >-
         -Dgreenmail.setup.test.all
         -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.startup.timeout=30000
         -Dgreenmail.users.login=email
         -Dgreenmail.users=alice:alice-dev-pw@isupply.test,bob:bob-dev-pw@isupply.test,shared:shared-dev-pw@isupply.test
       JAVA_OPTS: -Djava.net.preferIPv4Stack=true -Xmx256m

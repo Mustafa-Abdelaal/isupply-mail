@@ -6,9 +6,10 @@ and install missing JS packages first, so they work in a fresh git worktree.
 
 | Script | Purpose | Flags |
 |---|---|---|
-| `check` | Quality gate: `fmt --check` + `lint` + `test` | `--fast`, `--changed`, `--full` (+ integration) |
+| `check` | Quality gate: `fmt --check` + `lint` + `test` + criterion traceability | `--fast`, `--changed`, `--full` (+ integration) |
 | `lint` | Agent-config validator, shellcheck, Python syntax, actionlint, cargo clippy, ESLint, `tsc -b` | `--changed` |
-| `test` | Repo tooling, hook and fixture tests; `cargo nextest` (or `cargo test`) and Vitest | `-k PATTERN`, `--integration`, `--integration-only`, `--fast` |
+| `test` | Repo tooling, hook and fixture tests; `cargo nextest` (or `cargo test`) and Vitest | `-k PATTERN`, `--integration`, `--integration-only`, `--e2e`, `--fast` |
+| `mutants` | Mutation tests (cargo-mutants, Stryker), reports in `target/mutants/`; slow, not in `check` | `crate`, `ui` |
 | `fmt` | rustfmt and Prettier (fixtures and docs are never formatted) | `--check`, `--changed`, `[files]` |
 | `dev` | Run the app (`desktop`; `web`, `android`, `ios`, `server` arrive with later tickets) | |
 | `dev-mail` | Local GreenMail server: `up`, `seed`, `reset`, `send`, `status`, `logs`, `down` | |
@@ -35,6 +36,8 @@ Every script supports `--help`.
 
 - `agent/validate_config.py` validates skills, agents, rules, settings, memory imports, doc links,
   ADRs and fixture hygiene.
+- `agent/trace_acs.py` lists the acceptance criteria of closed tickets with their tests, and fails when
+  one has none (run by `check`).
 - `github/sync-labels.sh` creates or updates the repository labels from `.github/labels.yml`.
 - `tests/` holds the unittest suites for everything above (`scripts/test`).
 - `lib/common.sh` holds shared bash helpers (bash 3.2 compatible).

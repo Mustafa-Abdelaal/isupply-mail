@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Mutation tests: do the tests notice when the code is changed? Slow, so not part of scripts/check;
+# phase audits run it. A non-zero exit means mutants survived or the run failed.
+#
+# Usage: scripts/mutants [crate|ui]
+#   crate   cargo-mutants on the mail engine; report in target/mutants/crate/
+#   ui      Stryker on the React UI; report in target/mutants/ui/
+#   (none)  both
+
+# shellcheck source=lib/common.sh
+source "$(dirname "$0")/lib/common.sh"
+
+CRATE=1 UI=1
+case "${1:-}" in
+  "") ;;
+  crate) UI=0 ;;
+  ui) CRATE=0 ;;
+  -h | --help) usage; exit 0 ;;
+  *) die "unknown target: $1 (see scripts/mutants --help)" ;;
+esac
+cd "$REPO_ROOT"
+
+mutate_crate() {
+  need_cargo || return 1
+  if ! have cargo-mutants; then
+    log_err "cargo-mutants not found. Install it: cargo install --locked cargo-mutants"
+    return 1
+  fi
+  cargo mutants --package mail-core --output target/mutants/crate
+}
+
+mutate_ui() {
+  ensure_js_deps || return 1
+  pnpm --filter desktop exec stryker run
+}
+
+if [ "$CRATE" = 1 ]; then run_step "cargo-mutants" mutate_crate; fi
+if [ "$UI" = 1 ]; then run_step "stryker" mutate_ui; fi
+finish_steps

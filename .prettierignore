@@ -12,6 +12,12 @@ infra/
 
 dist/
 target/
+.stryker-tmp/
 apps/desktop/src-tauri/gen/
 apps/desktop/src-tauri/icons/
 pnpm-lock.yaml
+
+# Protected tests from ticket 02's write-tests stage: implement stages may not change them, not even
+# their formatting (docs/wayfinder/v1/tickets/02-test-harness.md).
+apps/desktop/e2e/browser/smoke.spec.ts
+apps/desktop/src/test/bridge.test.tsx

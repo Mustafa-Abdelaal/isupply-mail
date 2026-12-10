@@ -37,7 +37,7 @@ scripts encode flags, ordering and environment, and CI runs exactly the same one
 | Tests, optionally filtered; integration tests need the dev mail server | `scripts/test [-k pattern] [--integration]` |
 | Lint · format | `scripts/lint` · `scripts/fmt [files]` |
 | Run the app (mobile arrives with later tickets) | `scripts/dev desktop` |
-| End-to-end tests · mutation tests (arrive with the test-harness ticket) | `scripts/test --e2e` · `scripts/mutants` |
+| End-to-end tests · mutation tests (slow, phase audits) | `scripts/test --e2e` · `scripts/mutants [crate\|ui]` |
 | Local IMAP/SMTP server seeded with fixture mail | `scripts/dev-mail up\|seed\|reset\|send\|status\|down` |
 | First-time setup · toolchain check | `scripts/setup` · `scripts/doctor` |
 | Explain a raw email · anonymize a real one | `python3 scripts/email/inspect_eml.py F.eml` · `python3 scripts/email/anonymize_eml.py IN -o OUT` |
