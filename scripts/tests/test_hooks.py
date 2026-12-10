@@ -395,6 +395,33 @@ class StackDetectionTest(unittest.TestCase):
         self.assertEqual(self.run_lib(True).stdout.strip(), "READY")
 
 
+@unittest.skipUnless(BASH and shutil.which("git"), "bash or git not available")
+class GitHookEnvironmentTest(unittest.TestCase):
+    """Inside a git hook, git exports GIT_DIR and friends. Tests that run git in a scratch repo must not
+    inherit them, or they act on the real repository instead."""
+
+    # regression: on 2026-12-09 workboy's land commit ran the pre-commit gate, a test ran `git init` on
+    # a scratch folder, and the inherited GIT_DIR turned the real checkout into a bare repository.
+    def test_scratch_git_init_leaves_the_hook_repository_alone(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="gitenvtest-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        real = tmp / "real"
+        subprocess.run(["git", "init", "-q", str(real)], check=True, env=_CLEAN_ENV)
+        hook_env = {**_CLEAN_ENV, "GIT_DIR": str(real / ".git"), "GIT_INDEX_FILE": str(real / ".git" / "index")}
+        script = f'. "{S.REPO}/scripts/lib/common.sh"; clear_git_hook_env; git init -q "{tmp}/scratch"'
+        p = subprocess.run([BASH, "-c", script], capture_output=True, text=True, env=hook_env, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        bare = subprocess.run(["git", "-C", str(real), "config", "--get", "core.bare"], capture_output=True, text=True,
+                              env=_CLEAN_ENV).stdout.strip()
+        self.assertEqual(bare, "false")
+        self.assertTrue((tmp / "scratch" / ".git").is_dir())
+
+    def test_scripts_test_clears_the_hook_environment_before_any_suite(self) -> None:
+        text = (S.REPO / "scripts" / "test").read_text()
+        self.assertIn("\nclear_git_hook_env\n", text)
+        self.assertLess(text.index("\nclear_git_hook_env\n"), text.index('run_step "tooling + hooks + fixtures"'))
+
+
 class SettingsWiringTest(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = json.loads((S.REPO / ".claude" / "settings.json").read_text())

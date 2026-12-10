@@ -27,6 +27,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 cd "$REPO_ROOT"
+clear_git_hook_env
 require_python
 export PYTHONDONTWRITEBYTECODE=1
 if [ "$FAST" = 1 ]; then export ISUPPLY_FAST=1; fi

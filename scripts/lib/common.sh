@@ -42,6 +42,16 @@ die() {
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Inside a git hook, git exports GIT_DIR, GIT_INDEX_FILE and similar variables. A test that runs git
+# in a scratch folder would inherit them and act on this repository instead (a `git init` once turned
+# the real checkout into a bare repository). Clear them before running any test suite.
+clear_git_hook_env() {
+  local v
+  for v in $(git rev-parse --local-env-vars 2>/dev/null || true); do
+    unset "$v"
+  done
+}
+
 # Print the usage block at the top of the calling script (lines starting with "# " after the shebang).
 usage() {
   sed -n '2,/^[^#]/{/^#/s/^# \{0,1\}//p;}' "$0" >&2
