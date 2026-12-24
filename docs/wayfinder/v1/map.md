@@ -60,6 +60,7 @@ This section isn't standard wayfinder. It's for the owner. Open tickets are the 
 
 - [Bootstrap the Rust, Tauri and React workspace and wire the scripts](tickets/01-bootstrap-workspace.md): the empty app builds and every script checks it; ts-rs for generated types, i18next for translations.
 - [Build the test harness: fixtures, test mail server, UI, desktop E2E and mutation testing](tickets/02-test-harness.md): every later ticket has a place for its tests, and `scripts/check` enforces criterion traceability.
+- [Run the quality gate on GitHub for Linux, Windows and macOS](tickets/03-ci.md): Linux runs the full gate on each push, Windows and macOS nightly when `main` changed; no GitHub run has been seen yet.
 
 
 ## Not yet specified

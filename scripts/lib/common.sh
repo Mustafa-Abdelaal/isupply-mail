@@ -176,6 +176,10 @@ run_step() {
     log_ok "$name"
   else
     log_err "$name"
+    # On GitHub Actions, an error annotation puts the failed step's name on the run summary.
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+      printf '::error title=Step failed::%s failed (see the log above)\n' "$name" >&2
+    fi
     FAILED_STEPS="${FAILED_STEPS}${FAILED_STEPS:+, }${name}"
   fi
 }

@@ -8,7 +8,7 @@ and install missing JS packages first, so they work in a fresh git worktree.
 |---|---|---|
 | `check` | Quality gate: `fmt --check` + `lint` + `test` + criterion traceability | `--fast`, `--changed`, `--full` (+ integration) |
 | `lint` | Agent-config validator, shellcheck, Python syntax, actionlint, cargo clippy, ESLint, `tsc -b` | `--changed` |
-| `test` | Repo tooling, hook and fixture tests; `cargo nextest` (or `cargo test`) and Vitest | `-k PATTERN`, `--integration`, `--integration-only`, `--e2e`, `--fast` |
+| `test` | Repo tooling, hook and fixture tests; `cargo nextest` (or `cargo test`) and Vitest | `-k PATTERN`, `--integration`, `--integration-only`, `--e2e`, `--e2e-only`, `--fast` |
 | `mutants` | Mutation tests (cargo-mutants, Stryker), reports in `target/mutants/`; slow, not in `check` | `crate`, `ui` |
 | `fmt` | rustfmt and Prettier (fixtures and docs are never formatted) | `--check`, `--changed`, `[files]` |
 | `dev` | Run the app (`desktop`; `web`, `android`, `ios`, `server` arrive with later tickets) | |

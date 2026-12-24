@@ -10,4 +10,24 @@ updates:
     commit-message:
       prefix: ci
       include: scope
-  # STACK: /bootstrap-stack adds the application ecosystems here (e.g. pub, npm, cargo, composer, gradle).
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
+      include: scope
+  # pnpm workspace: Dependabot reads pnpm-lock.yaml through the npm ecosystem.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
+      include: scope

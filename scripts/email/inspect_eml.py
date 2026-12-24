@@ -84,6 +84,8 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", help="print the machine-readable summary")
     ap.add_argument("--body", action="store_true", help="include the decoded text body")
     args = ap.parse_args(argv)
+    # Windows pipes default to the ANSI code page, which cannot encode Arabic mail.
+    sys.stdout.reconfigure(encoding="utf-8")
     rc = 0
     for f in args.files:
         if not f.is_file():

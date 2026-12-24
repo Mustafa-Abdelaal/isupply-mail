@@ -1,9 +1,13 @@
+# The Linux quality gate on every push to main (ticket 03-ci). It calls the same scripts agents and
+# humans run. Windows and macOS run nightly in nightly.yml, because their runner minutes cost more.
 name: CI
 
 on:
   push:
     branches: [main]
-  pull_request:
+    # A push that touches only docs/ builds nothing.
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -13,31 +17,37 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  check:
-    name: check
+  linux:
+    name: linux (full gate + desktop E2E)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Quality gate (same command agents and humans run)
-        run: scripts/check
-
-  integration:
-    name: integration (dev mail server)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - name: Start GreenMail
-        run: scripts/dev-mail up
-      - name: Seed fixtures
-        run: scripts/dev-mail reset
-      - name: Integration tests
-        run: scripts/test --integration-only
-      - name: Server logs
+      - name: Install Tauri system libraries and Xvfb (virtual display)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev build-essential \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+      - name: Install toolchain and dependencies
+        run: scripts/setup
+      - name: Quality gate with GreenMail integration tests
+        run: scripts/check --full
+      - name: Desktop E2E smoke test (Xvfb)
+        run: scripts/test --e2e-only
+      - name: Mail server logs
         if: failure()
         run: scripts/dev-mail logs
 
@@ -50,6 +60,3 @@ jobs:
       - uses: docker://rhysd/actionlint:1.7.7
         with:
           args: -color
-
-  # STACK: /bootstrap-stack adds per-platform build/test jobs here (web, windows, macos+ios, linux, android),
-  # each calling the stable scripts (scripts/test, scripts/dev build targets) rather than ad-hoc commands.

@@ -81,8 +81,20 @@ hangs on a question nobody will answer. The worker takes the safe alternative or
 
 ## GitHub
 
-CI runs after landing on `main` and calls the same `scripts/check`. The Claude workflows in
-`.github/workflows/` stay dormant until configured; there are no pull requests to review.
+CI runs after landing on `main` and calls the same scripts:
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | Every push to `main` (pushes that touch only `docs/` are skipped), manual dispatch | Linux: `scripts/check --full` (GreenMail integration tests), then `scripts/test --e2e-only` under Xvfb |
+| `nightly.yml` | Daily at 02:30 UTC, only when `main` changed since the last nightly; manual dispatch always runs | Windows and macOS: `scripts/test` (build + unit tests), then `scripts/test --e2e-only` |
+
+A newer push cancels the older run of the same workflow. Rust and pnpm caches keep a no-change run
+short. When a script step fails, the log ends with `Failed: <step>` and GitHub shows an error
+annotation naming the step. Dependabot proposes grouped weekly updates for cargo, npm and GitHub
+Actions.
+
+The PR-driven Claude workflows (`claude.yml`, `claude-review.yml`, `claude-triage.yml`) were removed:
+the project works on `main` only and has no pull requests or issues to automate.
 
 ## How the system improves
 

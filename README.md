@@ -33,7 +33,7 @@ workflow is in [docs/agentic/README.md](docs/agentic/README.md).
 | [scripts/](scripts/README.md) | Stable command interface (`check`, `test`, `lint`, `fmt`, `dev`, `dev-mail`, …) and email tools |
 | [infra/dev-mail/](infra/dev-mail/README.md) | Local GreenMail server for development and integration tests |
 | `.claude/` | 25 skills, 7 specialist subagents, path-scoped rules, guardrail hooks |
-| `.github/` | CI, `@claude` workflows, issue/PR templates, labels |
+| `.github/` | CI (Linux on every push, Windows and macOS nightly), Dependabot, issue/PR templates, labels |
 
 ## Contributing
 

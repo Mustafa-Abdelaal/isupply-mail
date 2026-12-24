@@ -10,9 +10,9 @@ behavior are identical.
 | **Unit** | Pure logic: parsing helpers, threading, state, outbox decisions | `cargo nextest` (or `cargo test`) and Vitest; repo tooling uses `unittest` | `scripts/test` (every commit; Stop hook with `--fast`) |
 | **UI components** | Components and their calls into the Rust side | Vitest + Testing Library, with the mock Tauri bridge | `scripts/test` |
 | **Fixture conformance** | Every message in `fixtures/email/manifest.json` interpreted exactly as expected | Reference: `scripts/tests/test_fixtures.py`; app: `crates/mail-core/tests/conformance.rs` | `scripts/test` |
-| **Integration** | Real IMAP/SMTP behavior: sync, IDLE, send, folders, flags, UIDVALIDITY changes | `scripts/dev-mail` (GreenMail) + tests named `*integration*` | `scripts/test --integration`, `scripts/check --full`, CI `integration` job |
+| **Integration** | Real IMAP/SMTP behavior: sync, IDLE, send, folders, flags, UIDVALIDITY changes | `scripts/dev-mail` (GreenMail) + tests named `*integration*` | `scripts/test --integration`, `scripts/check --full`, CI `linux` job |
 | **Platform/adapter contract** | Each platform adapter satisfies the same interface tests | Added with the first adapter | CI platform jobs |
-| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | Playwright (browser, mock bridge) and WebdriverIO (real app); `/verify-ui` screenshots | `scripts/test --e2e`, before release |
+| **E2E / UI** | Critical flows: sign-in, read, compose and send, search, offline | Playwright (browser, mock bridge) and WebdriverIO (real app); `/verify-ui` screenshots | `scripts/test --e2e`, before release; CI runs `scripts/test --e2e-only` on pushes to `main` (Linux) and nightly (Windows, macOS) |
 | **Mutation** | Do the tests notice changed code? | `cargo-mutants` (engine) and Stryker (UI); reports in `target/mutants/` | `scripts/mutants [crate\|ui]`, in phase audits; not in `scripts/check` |
 | **Traceability** | Every criterion of a closed ticket has a test | `scripts/agent/trace_acs.py` | `scripts/check` |
 | **Security** | Hostile fixtures through the sanitizer, header-injection strings, limits | Unit + conformance | `scripts/test` |

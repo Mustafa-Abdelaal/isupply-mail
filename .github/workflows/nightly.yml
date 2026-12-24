@@ -1,0 +1,73 @@
+# Windows and macOS (ticket 03-ci): build, unit tests and the desktop E2E smoke test. The repository is
+# private and macOS minutes cost about ten times Linux ones, so this runs nightly only when main changed
+# since the last nightly, and on manual dispatch. Never on push.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: did main change since the last nightly?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - name: Compare main with the last nightly run
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          # The current run is still in progress, so the newest completed scheduled run is the last nightly.
+          last="$(gh run list --repo "$REPO" --workflow nightly.yml --event schedule --status completed \
+            --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          if [ -n "$last" ] && [ "$last" = "$HEAD_SHA" ]; then
+            echo "main is unchanged since the last nightly ($last); skipping Windows and macOS."
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "main changed (last nightly: ${last:-none}, now: $HEAD_SHA)."
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          fi
+
+  desktop:
+    name: ${{ matrix.os }} (build, unit tests, desktop E2E)
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.changed == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+      - name: Install toolchain and dependencies
+        run: scripts/setup
+      - name: Build and run unit tests
+        run: scripts/test
+      - name: Build the desktop app and run the E2E smoke test
+        run: scripts/test --e2e-only
