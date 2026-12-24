@@ -7,6 +7,40 @@ encoding), RFC 6532 (UTF-8 headers), RFC 2392 (cid:), RFC 3676 (format=flowed), 
 The **reference behavior** is `scripts/email/emaillib.py::summarize`, and the **answer key** is
 `fixtures/email/manifest.json`. The app's MIME layer must produce the same results for every fixture.
 
+The app's layer is `mail_core::mime::parse` (`crates/mail-core`), built on `mail-parser`;
+`mail_core::html::risk_report` mirrors the reference's HTML findings (it reports, it does not
+sanitise). Where the app differs from the reference or does less than this page:
+
+- Limits: nesting depth 20, 500 parts, 3 levels of transfer-encoded attached messages, and 1 MiB of
+  decoded text (as UTF-8) per body or calendar part. What lies beyond is not opened or is cut off,
+  and a `LimitReachedDefect` records it. The text limit bounds, but does not remove, the quadratic
+  cost `risk_report` pays for one tag with very many attributes.
+- Attachment names are neutralised: only the last path segment is kept, control and bidi characters
+  are removed, repeated dots collapse, leading and trailing dots are trimmed, `<>:"|?*` become `_`,
+  and reserved Windows names get a `_` prefix. Executable extensions only raise a warning.
+- The first text or HTML part is a body. One of the other kind is a body too only when the two are
+  versions of the same content: different branches of one `multipart/alternative`. A body with only
+  white space (both versions, for such a pair) gives way to a later text or HTML part with content;
+  if all are blank, the first stays. Every other text or HTML part is listed as an attachment, so
+  nothing is dropped or hidden (the reference drops later parts of the same kind, and pairs text
+  with HTML wherever they are).
+- HTML is the preferred body, except that HTML with only white space gives way to a text version
+  with content. Both stay available (the reference prefers any HTML that is not empty).
+- A multipart that cannot be split is treated as plain text: the body, or an attachment when there
+  already is one.
+- Raw 8-bit header bytes that are not UTF-8 (subject, addresses, filenames, attached-message
+  subjects) are read in the charset of the message's first text part that declares one, else
+  windows-1256.
+- Link, remote-resource and tracking-pixel checks read URL attributes and CSS `url()` as browsers
+  do: tabs, line breaks and leading spaces or control characters are ignored, `\` is `/`, and
+  `http:` or `https:` may be followed by any number of slashes. A URL without a scheme is remote
+  only with two or more. In a link target, everything before the last `@` of the host section is a
+  user name, spaces included; in a link's visible text, the URL ends at the first space.
+- Text that fails its declared charset is read as UTF-8, else windows-1256 (which reads any byte, so
+  latin-1 is never reached).
+- Multi-byte East Asian charsets (GBK, GB18030, Big5, Shift_JIS, ISO-2022-JP, EUC-KR) are decoded
+  through `mail-parser`'s `full_encoding` feature, which uses the `encoding_rs` library.
+
 ## Robustness principle
 
 Be lenient when parsing and strict when generating. Real mail is full of broken MIME, so degrade

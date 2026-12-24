@@ -61,6 +61,7 @@ This section isn't standard wayfinder. It's for the owner. Open tickets are the 
 - [Bootstrap the Rust, Tauri and React workspace and wire the scripts](tickets/01-bootstrap-workspace.md): the empty app builds and every script checks it; ts-rs for generated types, i18next for translations.
 - [Build the test harness: fixtures, test mail server, UI, desktop E2E and mutation testing](tickets/02-test-harness.md): every later ticket has a place for its tests, and `scripts/check` enforces criterion traceability.
 - [Run the quality gate on GitHub for Linux, Windows and macOS](tickets/03-ci.md): Linux runs the full gate on each push, Windows and macOS nightly when `main` changed; no GitHub run has been seen yet.
+- [Parse messages and pass the fixture conformance suite](tickets/10-mime-parsing.md): `mail-core` parses every fixture as expected and never fails on a message; extra text blocks are listed as attachments, and a first HTML risk report exists.
 
 
 ## Not yet specified
@@ -70,6 +71,8 @@ This section isn't standard wayfinder. It's for the owner. Open tickets are the 
 - Crash reporting and health metrics without message content (requirement N-11). Likely part of the desktop release chart.
 - Screen-reader checks on each operating system, beyond automated accessibility tests.
 - Performance at 100,000 messages in the real app, beyond the engine benchmarks.
+- HTML risk report speed: one tag with very many attributes costs quadratic time, which the 1 MiB text limit bounds but does not remove.
+- A fixture for a blank body part followed by the real message. The reference script would have to agree on the result first.
 
 ## Out of scope
 

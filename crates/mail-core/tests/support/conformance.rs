@@ -1,35 +1,15 @@
 //! Fixture conformance runner: every message in `fixtures/email/manifest.json` against its `expect` block.
-//! The rules mirror `scripts/tests/_support.py::conformance_errors`. Ticket 10 replaces `summarize`
-//! with the real parser and empties `PENDING`.
+//! The rules mirror `scripts/tests/_support.py::conformance_errors`.
 
 use std::path::PathBuf;
 
+use mail_core::mime::{Address, BodyKind};
 use serde_json::{Value, json};
 
 /// Fixtures that may fail without failing the suite (they are reported instead).
-pub const PENDING: &[&str] = &[
-    "001-plain-text.eml",
-    "002-multipart-alternative-qp.eml",
-    "003-arabic-rfc2047.eml",
-    "004-windows-1256-legacy-charset.eml",
-    "005-inline-image-cid.eml",
-    "006-attachments-rfc2231.eml",
-    "007-outlook-nested-structure.eml",
-    "008-thread-original.eml",
-    "009-thread-reply.eml",
-    "010-thread-reply-arabic-prefix.eml",
-    "011-html-xss-payloads.eml",
-    "012-remote-images-tracking-pixel.eml",
-    "013-calendar-invite.eml",
-    "014-malformed-missing-boundary.eml",
-    "015-lf-line-endings.eml",
-    "016-unusual-headers.eml",
-    "017-utf8-raw-headers-rfc6532.eml",
-    "018-forwarded-as-attachment.eml",
-    "019-attachment-filename-spoofing.eml",
-];
+pub const PENDING: &[&str] = &[];
 
-/// The parser's answer while it does not exist.
+/// The answer of a parser that does not exist, used to prove the runner reports one.
 #[derive(Debug)]
 pub struct NotImplemented;
 
@@ -59,8 +39,71 @@ impl std::fmt::Display for Report {
     }
 }
 
-pub fn summarize(_raw: &[u8]) -> Result<Value, NotImplemented> {
-    Err(NotImplemented)
+fn addresses(list: &[Address]) -> Value {
+    list.iter()
+        .map(|a| json!({"name": a.name, "address": a.address}))
+        .collect()
+}
+
+/// The parser's answer in the shape of `scripts/email/emaillib.py::summarize`.
+pub fn summarize(raw: &[u8]) -> Result<Value, NotImplemented> {
+    let message = mail_core::mime::parse(raw);
+    let preferred = message.body.preferred.map(|kind| match kind {
+        BodyKind::Text => "text/plain",
+        BodyKind::Html => "text/html",
+    });
+    let findings = message.body.html.as_deref().map(|html| {
+        let report = mail_core::html::risk_report(html);
+        let links: Vec<Value> = report
+            .mismatched_links
+            .iter()
+            .map(|l| json!({"href_host": l.href_host, "text_host": l.text_host}))
+            .collect();
+        json!({
+            "dangerous": report.dangerous,
+            "remote_resources": report.remote_resources,
+            "tracking_pixels": report.tracking_pixels,
+            "mismatched_links": links,
+        })
+    });
+    let attachments: Vec<Value> = message
+        .attachments
+        .iter()
+        .map(|a| json!({"filename": a.filename, "content_type": a.content_type, "size": a.size}))
+        .collect();
+    let inline_parts: Vec<Value> = message
+        .inline_parts
+        .iter()
+        .map(|p| json!({"content_id": p.content_id, "content_type": p.content_type}))
+        .collect();
+    let attached_messages: Vec<Value> = message
+        .attached_messages
+        .iter()
+        .map(|m| json!({"subject": m.subject, "filename": m.filename}))
+        .collect();
+    let calendar = message
+        .calendar
+        .as_ref()
+        .map(|c| json!({"method": c.method, "summary": c.summary}));
+    Ok(json!({
+        "subject": message.subject,
+        "normalized_subject": message.normalized_subject,
+        "date": message.date,
+        "message_id": message.message_id,
+        "in_reply_to": message.in_reply_to,
+        "references": message.references,
+        "from": addresses(&message.from),
+        "to": addresses(&message.to),
+        "cc": addresses(&message.cc),
+        "body": {"preferred": preferred, "text": message.body.text, "html": message.body.html},
+        "attachments": attachments,
+        "inline_parts": inline_parts,
+        "attached_messages": attached_messages,
+        "calendar": calendar,
+        "html_findings": findings,
+        "defects": message.defects,
+        "warnings": message.warnings,
+    }))
 }
 
 fn items(value: &Value) -> &[Value] {

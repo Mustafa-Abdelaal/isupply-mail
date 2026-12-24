@@ -229,3 +229,91 @@ fn t02_ac1_the_corpus_passes_apart_from_the_pending_list() {
         );
     }
 }
+
+/// The fields T10-AC1 names, with line endings and trailing blank space of the bodies ignored.
+/// Attachment names and sizes are compared separately.
+fn parsed_fields(summary: &Value) -> Value {
+    let body_text = |part: &str| {
+        summary["body"][part]
+            .as_str()
+            .map(|t| t.replace("\r\n", "\n").trim_end().to_string())
+    };
+    let list = |key: &str, field: &str| -> Vec<Value> {
+        let items = summary[key].as_array().expect("a list");
+        items.iter().map(|item| item[field].clone()).collect()
+    };
+    json!({
+        "subject": summary["subject"],
+        "normalized_subject": summary["normalized_subject"],
+        "date": summary["date"],
+        "message_id": summary["message_id"],
+        "in_reply_to": summary["in_reply_to"],
+        "references": summary["references"],
+        "from": summary["from"],
+        "to": summary["to"],
+        "cc": summary["cc"],
+        "preferred": summary["body"]["preferred"],
+        "text": body_text("text"),
+        "html": body_text("html"),
+        "attachment_types": list("attachments", "content_type"),
+        "inline_parts": list("inline_parts", "content_id"),
+        "attached_messages": list("attached_messages", "subject"),
+        "calendar": summary["calendar"],
+    })
+}
+
+/// Name and size of each attachment. The size of an attached message depends on how it is written
+/// back out, so it is not compared.
+fn attachment_names_and_sizes(summary: &Value) -> Vec<(Value, Value)> {
+    let items = summary["attachments"].as_array().expect("a list");
+    items
+        .iter()
+        .map(|a| {
+            let size = if a["content_type"] == "message/rfc822" {
+                Value::Null
+            } else {
+                a["size"].clone()
+            };
+            (a["filename"].clone(), size)
+        })
+        .collect()
+}
+
+// T10-AC1
+#[test]
+fn t10_ac1_every_summary_field_of_every_fixture_matches_the_reference_parser() {
+    let mut wrong = Vec::new();
+    for file in manifest_files() {
+        let raw = std::fs::read(repo().join("fixtures/email").join(&file)).unwrap();
+        let ours = summarize(&raw).expect("parser");
+        let reference = reference_parser(&raw).expect("reference parser");
+        let (got, want) = (parsed_fields(&ours), parsed_fields(&reference));
+        for (key, value) in want.as_object().unwrap() {
+            if &got[key] != value {
+                wrong.push(format!("{file} {key}: got {}, want {value}", got[key]));
+            }
+        }
+        // 019 is left out: its names must differ from the raw ones (T10-AC4).
+        if file.starts_with("019-") {
+            continue;
+        }
+        let (got, want) = (
+            attachment_names_and_sizes(&ours),
+            attachment_names_and_sizes(&reference),
+        );
+        if got != want {
+            wrong.push(format!("{file} attachments: got {got:?}, want {want:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// T10-AC2
+#[test]
+fn t10_ac2_all_fixtures_pass_the_runner_and_nothing_is_pending() {
+    assert!(PENDING.is_empty(), "still pending: {PENDING:?}");
+    let report = run(&[], &summarize);
+    assert!(report.failed.is_empty(), "{report}");
+    assert!(report.passed.len() >= 19, "{report}");
+    assert_eq!(sorted(report.passed), manifest_files());
+}

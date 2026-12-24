@@ -22,9 +22,8 @@ behavior are identical.
 
 - **Engine**: `crates/mail-core/tests/`. Shared helpers are in its `support/` folder; include one with
   `#[path = "support/devmail.rs"] mod devmail;`.
-- **Conformance**: until the parser exists, every fixture is in `PENDING` in
-  `crates/mail-core/tests/support/conformance.rs` (reported, not failing). Ticket 10 wires `summarize`
-  to the parser and empties the list.
+- **Conformance**: every fixture must pass through `mail_core::mime::parse`. `PENDING` in
+  `crates/mail-core/tests/support/conformance.rs` (reported, not failing) is empty and stays so.
 - **Mail server**: call `fresh_mailbox()` from `support/devmail.rs` for a new user per test, mark the
   test `#[ignore = "integration: scripts/test --integration"]` and put `integration` in its name.
   Start the server first with `scripts/dev-mail up`.
